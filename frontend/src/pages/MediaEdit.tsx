@@ -1,5 +1,5 @@
 import { createSignal, Show, For, onMount, onCleanup } from 'solid-js';
-import { useNavigate, useParams } from '@solidjs/router';
+import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { ClientResponseError } from 'pocketbase';
 import { pb, getCurrentTenant } from '~/services/pocketbase';
 import { getConfiguredPbUrl } from '~/services/config';
@@ -19,6 +19,7 @@ const MAX_FILE_BYTES = 524288000; // 500 MiB — matches pocketbase/setup.ts med
 export default function MediaEdit() {
   const navigate = useNavigate();
   const params = useParams();
+  const location = useLocation();
   const isEditing = () => !!params.id;
   const isNew = () => !params.id;
 
@@ -54,6 +55,9 @@ export default function MediaEdit() {
     if (authStore.isPBAdmin) {
       navigate('/', { replace: true });
       return;
+    }
+    if ((location.state as { saved?: boolean } | null)?.saved) {
+      setSuccess(true);
     }
   });
 
@@ -222,8 +226,7 @@ export default function MediaEdit() {
     }
   };
 
-  const saveRecord = async (options?: { redirect?: boolean }) => {
-    const redirect = options?.redirect !== false;
+  const saveRecord = async () => {
     setError('');
 
     const tenant = getCurrentTenant();
@@ -252,36 +255,35 @@ export default function MediaEdit() {
 
         const created = await pb.collection('media').create(form);
         sidebarStore.bump();
-        navigate(`/media/${created.id}`);
+        // Stay in the editor on the new record; no bounce to the list.
+        navigate(`/media/${created.id}`, { replace: true, state: { saved: true } });
         return;
-      } else {
-        const updateData: Record<string, unknown> = {
-          filename: formData().filename,
-          original_name: formData().original_name,
-          tenant,
-          public: formData().public,
-        };
-
-        if (pendingFile()) {
-          const form = new FormData();
-          form.append('file', pendingFile()!);
-          Object.entries(updateData).forEach(([key, value]) => {
-            if (value !== null && value !== undefined) {
-              form.append(key, String(value));
-            }
-          });
-          const updated = await pb.collection('media').update<Media>(params.id!, form);
-          applyRecord(updated);
-        } else {
-          const updated = await pb.collection('media').update<Media>(params.id!, updateData);
-          applyRecord(updated);
-        }
-        sidebarStore.bump();
-        setSuccess(true);
-        if (redirect) {
-          setTimeout(() => navigate('/media'), 800);
-        }
       }
+
+      const updateData: Record<string, unknown> = {
+        filename: formData().filename,
+        original_name: formData().original_name,
+        tenant,
+        public: formData().public,
+      };
+
+      if (pendingFile()) {
+        const form = new FormData();
+        form.append('file', pendingFile()!);
+        Object.entries(updateData).forEach(([key, value]) => {
+          if (value !== null && value !== undefined) {
+            form.append(key, String(value));
+          }
+        });
+        const updated = await pb.collection('media').update<Media>(params.id!, form);
+        applyRecord(updated);
+        clearPendingFile();
+      } else {
+        const updated = await pb.collection('media').update<Media>(params.id!, updateData);
+        applyRecord(updated);
+      }
+      sidebarStore.bump();
+      setSuccess(true);
     } catch (e: unknown) {
       setError(describeApiError(e));
     } finally {

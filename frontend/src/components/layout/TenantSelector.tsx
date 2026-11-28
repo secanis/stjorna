@@ -1,4 +1,5 @@
 import { Show, For, createSignal, createEffect, onCleanup, onMount } from 'solid-js';
+import { useNavigate } from '@solidjs/router';
 import { ChevronDown } from 'lucide-solid';
 import { authStore } from '~/stores/auth';
 import { pb } from '~/services/pocketbase';
@@ -60,6 +61,7 @@ function TenantAvatar(props: { name?: string; themeConfig?: TenantThemeConfig })
 }
 
 export default function TenantSelector() {
+  const navigate = useNavigate();
   const currentValue = () => authStore.currentTenant || '';
   const currentTenant = () => authStore.tenants.find(t => t.tenant === currentValue());
 
@@ -90,9 +92,13 @@ export default function TenantSelector() {
     setOpen(false);
     if (returnFocus) triggerRef?.focus();
   };
-  const select = (tenantId: string | null) => {
+  const select = async (tenantId: string | null) => {
     closeMenu();
-    void authStore.switchTenant(tenantId);
+    await authStore.switchTenant(tenantId);
+    // Always land on the dashboard after a scope change: detail pages
+    // (e.g. /media/:id) belong to the previous tenant and would otherwise
+    // keep showing a record the new tenant cannot access.
+    navigate('/', { replace: true });
   };
 
   const onTriggerKeyDown = (e: KeyboardEvent) => {

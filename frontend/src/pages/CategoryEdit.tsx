@@ -56,6 +56,10 @@ export default function CategoryEdit() {
       return;
     }
 
+    if ((location.state as { saved?: boolean } | null)?.saved) {
+      setSuccess(true);
+    }
+
     const tenant = getCurrentTenant();
     if (!tenant && !authStore.isPBAdmin) {
       setError(i18nStore.t('common.noTenantSelected'));
@@ -153,13 +157,18 @@ export default function CategoryEdit() {
       }
 
       if (isNewCategory) {
-        await pb.collection('categories').create(payload);
-      } else {
-        await pb.collection('categories').update(params.id!, payload);
+        const created = await pb.collection('categories').create(payload);
+        sidebarStore.bump();
+        // Stay in the editor on the new record instead of bouncing to the
+        // list; the route state carries the saved confirmation across the
+        // remount.
+        navigate(`/categories/${created.id}`, { replace: true, state: { saved: true } });
+        return;
       }
+
+      await pb.collection('categories').update(params.id!, payload);
       sidebarStore.bump();
       setSuccess(true);
-      setTimeout(() => navigate('/categories'), 1500);
     } catch (e: unknown) {
       // Show the actual PB error response (e.response.message has the real
       // server-side reason, e.message is usually the generic SDK fallback).
