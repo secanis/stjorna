@@ -22,6 +22,19 @@ export default defineConfig({
           tag: 'meta',
           attrs: { name: 'theme-color', content: '#0f172a' },
         },
+        // Ryni analytics (https://stats.secanis.ch). Direct embed: the site
+        // is served from GitHub Pages, which cannot proxy /ryni.js and /t/
+        // to the tracker origin. Adblockers may block it; switch to the
+        // proxy variant once the site is fronted by a server/worker.
+        {
+          tag: 'script',
+          attrs: {
+            async: true,
+            src: 'https://stats.secanis.ch/ryni.js',
+            'data-ryni-server': 'https://stats.secanis.ch',
+            'data-ryni-site': 'cae3ygy1',
+          },
+        },
       ],
       customCss: ['./src/styles/global.css'],
       social: [

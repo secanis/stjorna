@@ -40,6 +40,9 @@ import { test, expect, getContext } from './helpers/test-context';
  *   2. Sidebar count badges reflect the new tenant's counts.
  *   3. The header label updates to the new tenant's name.
  *   4. Switching back also re-fetches (round-trip invariant).
+ *   5. A switch always lands on the dashboard, so tenant-scoped detail
+ *      pages (e.g. /media/:id) cannot keep showing a record from the
+ *      previous scope.
  */
 test.describe('Tenant switch refresh — page + sidebar badges', () => {
   /** Helper: list of all cells text in the active tbody, joined by ' | '. */
@@ -70,7 +73,9 @@ test.describe('Tenant switch refresh — page + sidebar badges', () => {
     const opt = page.locator(`button:has-text("${tenantLabel}")`).first();
     await expect(opt).toBeVisible({ timeout: 5000 });
     await opt.click();
-    await page.waitForTimeout(1500);
+    // A tenant switch always lands on the dashboard, so detail/list pages
+    // cannot keep showing records from the previous scope.
+    await page.waitForURL(/\/$/, { timeout: 10000 });
   }
 
   test('switch to a different tenant — /media shows the new tenant records and sidebar badge updates', async ({ page, request }) => {
@@ -153,15 +158,17 @@ test.describe('Tenant switch refresh — page + sidebar badges', () => {
     // Click the dropdown, choose the new tenant.
     await switchViaDropdown(page, `Switch T ${stamp}`);
 
-    // After the switch: page shows the NEW tenant's media, sidebar
-    // badge still 1 (same count, different content), header label
-    // reflects the new tenant. The table shows its empty state while
-    // the refetch is in flight, so poll instead of reading once.
+    // The switch lands on the dashboard; the header label already
+    // reflects the new tenant.
+    const headerLabel = await page.locator('#tenant-selector-trigger span').first().textContent();
+    expect(headerLabel).toContain(`Switch T`);
+
+    // Opening /media now shows the NEW tenant's media, never the old
+    // tenant's records.
+    await page.goto(ctx.frontendUrl + '/media');
     await expect.poll(() => tbodyCellsText(page), { timeout: 10000 }).toContain(filename);
     expect(await tbodyCellsText(page)).not.toContain('test-image.png');
     await expect.poll(() => sidebarBadge(page, '/media'), { timeout: 10000 }).toBe('1');
-    const headerLabel = await page.locator('#tenant-selector-trigger span').first().textContent();
-    expect(headerLabel).toContain(`Switch T`);
   });
 
   test('switch back — round-trip also re-fetches', async ({ page, request }) => {
@@ -207,12 +214,14 @@ test.describe('Tenant switch refresh — page + sidebar badges', () => {
 
     // Switch forward
     await switchViaDropdown(page, `Round T ${stamp}`);
-    expect(await tbodyCellsText(page)).not.toContain('test-image.png');
+    await page.goto(ctx.frontendUrl + '/media');
+    await expect.poll(() => tbodyCellsText(page), { timeout: 10000 }).not.toContain('test-image.png');
     void newTenant;
 
     // Switch back
     await switchViaDropdown(page, 'Test Company');
-    expect(await tbodyCellsText(page)).toContain('test-image.png');
+    await page.goto(ctx.frontendUrl + '/media');
+    await expect.poll(() => tbodyCellsText(page), { timeout: 10000 }).toContain('test-image.png');
   });
 
   test('sidebar badge count drops to 0 when switching to an empty tenant', async ({ page, request }) => {
@@ -265,12 +274,14 @@ test.describe('Tenant switch refresh — page + sidebar badges', () => {
 
     await switchViaDropdown(page, `Empty T ${stamp}`);
 
-    // After switching to a tenant with no media records:
-    //  - Sidebar shows 0.
-    //  - Page shows the empty-state row (text "No media items yet").
+    // After switching to a tenant with no media records the sidebar
+    // already shows 0 on the dashboard.
     expect(await sidebarBadge(page, '/media')).toBe('0');
+
+    // And /media shows the empty-state row.
+    await page.goto(ctx.frontendUrl + '/media');
+    await expect.poll(() => tbodyCellsText(page), { timeout: 10000 }).toContain('No media items yet');
     const cells = await tbodyCellsText(page);
-    expect(cells).toContain('No media items yet');
     expect(cells).not.toContain('test-image.png');
   });
 });

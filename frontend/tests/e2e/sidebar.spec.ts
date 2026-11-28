@@ -73,7 +73,7 @@ test.describe('Sidebar', () => {
     await page.locator('#prod-name').fill('Sidebar Count Test Product');
     await page.locator('#prod-slug').fill(uniqueSlug);
     await page.getByRole('button', { name: 'Save Product' }).click();
-    await page.waitForURL(/\/products$/, { timeout: 15000 });
+    await page.waitForURL(/\/products\/[a-z0-9]+$/, { timeout: 15000 });
 
     await page.waitForTimeout(1500);
 
@@ -96,7 +96,7 @@ test.describe('Sidebar', () => {
     await page.locator('#cat-name').fill('Sidebar Cat Count Test');
     await page.locator('#cat-slug').fill(uniqueSlug);
     await page.getByRole('button', { name: 'Save Category' }).click();
-    await page.waitForURL(/\/categories$/, { timeout: 15000 });
+    await page.waitForURL(/\/categories\/[a-z0-9]+$/, { timeout: 15000 });
 
     await page.waitForTimeout(1500);
 

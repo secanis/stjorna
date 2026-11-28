@@ -124,8 +124,9 @@ async function getAdminPb(): Promise<PocketBase> {
 
       await page.getByRole('button', { name: 'Save Category' }).click();
 
-      await page.waitForURL(/\/categories$/, { timeout: 15000 });
-      await expect(page.locator('text=E2E Test Category')).toBeVisible();
+      await page.waitForURL(/\/categories\/[a-z0-9]+$/, { timeout: 15000 });
+      await expect(page.locator('text=Category saved successfully!')).toBeVisible();
+      await expect(page.locator('#cat-name')).toHaveValue('E2E Test Category');
     });
 
     test('create new category via UI button', async ({ page }) => {
@@ -142,8 +143,9 @@ async function getAdminPb(): Promise<PocketBase> {
       await page.locator('#cat-slug').fill(uniqueSlug);
       await page.getByRole('button', { name: 'Save Category' }).click();
 
-      await page.waitForURL(/\/categories$/, { timeout: 15000 });
-      await expect(page.locator('text=UI Flow Category')).toBeVisible();
+      await page.waitForURL(/\/categories\/[a-z0-9]+$/, { timeout: 15000 });
+      await expect(page.locator('text=Category saved successfully!')).toBeVisible();
+      await expect(page.locator('#cat-name')).toHaveValue('UI Flow Category');
     });
 
     test('slug is auto-generated from name', async ({ page }) => {
@@ -204,8 +206,11 @@ async function getAdminPb(): Promise<PocketBase> {
       await page.locator('#cat-name').fill('Updated Category Name');
       await page.getByRole('button', { name: 'Save Category' }).click();
 
-      await page.waitForURL(/\/categories$/, { timeout: 15000 });
-      await expect(page.locator('text=Updated Category Name')).toBeVisible();
+      await expect(page.locator('text=Category saved successfully!')).toBeVisible({ timeout: 15000 });
+      await expect(page).toHaveURL(/\/categories\/[a-z0-9]+$/);
+
+      await page.goto(ctx.frontendUrl + '/categories');
+      await expect(page.locator('text=Updated Category Name')).toBeVisible({ timeout: 15000 });
     });
 
     test('toggle category active status', async ({ page }) => {
@@ -392,8 +397,8 @@ async function getAdminPb(): Promise<PocketBase> {
       await page.locator('#cat-desc').fill('Updated via direct URL navigation');
       await page.getByRole('button', { name: 'Save Category' }).click();
 
-      await page.waitForURL(/\/categories$/, { timeout: 15000 });
-      await expect(page.locator(`text=${updatedName}`)).toBeVisible();
+      await expect(page.locator('text=Category saved successfully!')).toBeVisible({ timeout: 15000 });
+      await expect(page).toHaveURL(/\/categories\/[a-z0-9]+$/);
 
       await page.goto(`${ctx.frontendUrl}/categories/${category.id}`);
       await page.waitForSelector('#cat-name', { timeout: 15000 });

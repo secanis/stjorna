@@ -117,8 +117,9 @@ test.describe('Products', () => {
 
     await page.getByRole('button', { name: 'Save Product' }).click();
 
-    await page.waitForURL(/\/products$/, { timeout: 15000 });
-    await expect(page.locator('text=E2E Test Product')).toBeVisible();
+    await page.waitForURL(/\/products\/[a-z0-9]+$/, { timeout: 15000 });
+    await expect(page.locator('text=Product saved successfully!')).toBeVisible();
+    await expect(page.locator('#prod-name')).toHaveValue('E2E Test Product');
   });
 
   test('create product via UI button', async ({ page }) => {
@@ -135,8 +136,9 @@ test.describe('Products', () => {
     await page.locator('#prod-slug').fill(uniqueSlug);
     await page.getByRole('button', { name: 'Save Product' }).click();
 
-    await page.waitForURL(/\/products$/, { timeout: 15000 });
-    await expect(page.locator('text=UI Flow Product')).toBeVisible();
+    await page.waitForURL(/\/products\/[a-z0-9]+$/, { timeout: 15000 });
+    await expect(page.locator('text=Product saved successfully!')).toBeVisible();
+    await expect(page.locator('#prod-name')).toHaveValue('UI Flow Product');
   });
 
   test('edit existing product', async ({ page }) => {
@@ -160,8 +162,11 @@ test.describe('Products', () => {
     await page.locator('#prod-name').fill('Updated Product Name');
     await page.getByRole('button', { name: 'Save Product' }).click();
 
-    await page.waitForURL(/\/products$/, { timeout: 15000 });
-    await expect(page.locator('text=Updated Product Name')).toBeVisible();
+    await expect(page.locator('text=Product saved successfully!')).toBeVisible({ timeout: 15000 });
+    await expect(page).toHaveURL(/\/products\/[a-z0-9]+$/);
+
+    await page.goto(ctx.frontendUrl + '/products');
+    await expect(page.locator('text=Updated Product Name')).toBeVisible({ timeout: 15000 });
   });
 
   test('create product by selecting media from library', async ({ page, request }) => {
@@ -215,8 +220,9 @@ test.describe('Products', () => {
     await expect(page.locator(`[data-testid="prod-selected-media-${mediaRecord.id}"]`)).toBeVisible();
 
     await page.getByRole('button', { name: 'Save Product' }).click();
-    await page.waitForURL(/\/products$/, { timeout: 15000 });
-    await expect(page.locator('text=Product With Picked Media')).toBeVisible();
+    await page.waitForURL(/\/products\/[a-z0-9]+$/, { timeout: 15000 });
+    await expect(page.locator('text=Product saved successfully!')).toBeVisible();
+    await expect(page.locator('#prod-name')).toHaveValue('Product With Picked Media');
   });
 
   test('drag-and-drop reorders selected media', async ({ page, request }) => {

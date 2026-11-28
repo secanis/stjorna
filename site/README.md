@@ -16,6 +16,15 @@ and served at <https://stjorna.secanis.ch> (see `public/CNAME`).
   `scripts/generate-openapi.sh` and committed under `public/`.
 - `swagger-ui/` — vendored Swagger UI assets (bundle + CSS).
 
+## Analytics
+
+Both the landing page (`src/pages/index.astro`) and every Starlight page
+(`astro.config.mjs` → `starlight.head`) load Ryni from
+`https://stats.secanis.ch/ryni.js` (site id `cae3ygy1`). This is the
+direct embed: GitHub Pages serves the site, so the adblock-resistant
+proxy variant (`/ryni.js` plus a `/t/` proxy) needs a server or edge
+worker in front of the site first.
+
 ## Develop locally
 
 ```bash

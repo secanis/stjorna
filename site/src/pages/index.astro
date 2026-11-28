@@ -74,6 +74,16 @@ const tiers = [
       content="STJÓRNA is an open-source, multi-tenant product management platform with a read-only REST API, granular roles, SSO and S3 storage."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Ryni analytics (https://stats.secanis.ch), direct embed. GitHub Pages
+         cannot proxy /ryni.js and /t/, so the adblock-resistant proxy variant
+         needs a server/worker in front of the site. -->
+    <script
+      is:inline
+      async
+      src="https://stats.secanis.ch/ryni.js"
+      data-ryni-server="https://stats.secanis.ch"
+      data-ryni-site="cae3ygy1"
+    ></script>
     <style>
       :root { color-scheme: dark; }
       .glow {

@@ -74,6 +74,10 @@ export default function ProductEdit() {
       return;
     }
 
+    if ((location.state as { saved?: boolean } | null)?.saved) {
+      setSuccess(true);
+    }
+
     const tenant = getCurrentTenant();
     if (!tenant) {
       setError(i18nStore.t('common.noTenantSelected'));
@@ -221,13 +225,18 @@ export default function ProductEdit() {
 
       if (isNew()) {
         payload.tenant = tenant;
-        await pb.collection('products').create(payload);
-      } else {
-        await pb.collection('products').update(params.id!, payload);
+        const created = await pb.collection('products').create<Product>(payload);
+        sidebarStore.bump();
+        // Stay in the editor on the new record instead of bouncing to the
+        // list; the route state carries the saved confirmation across the
+        // remount.
+        navigate(`/products/${created.id}`, { replace: true, state: { saved: true } });
+        return;
       }
+
+      await pb.collection('products').update(params.id!, payload);
       sidebarStore.bump();
       setSuccess(true);
-      setTimeout(() => navigate('/products'), 1500);
     } catch (e: unknown) {
       setError(errorMessage(e, i18nStore.t('common.failedToSave')));
     } finally {
