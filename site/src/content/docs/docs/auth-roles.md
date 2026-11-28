@@ -33,6 +33,15 @@ These rules are enforced by the collection API rules, **not only by the UI**. A 
 cannot mutate data through the REST API either.
 :::
 
+## Sign-in methods
+
+- **Email + password** — regular users and superusers sign in with a password. Users can change it
+  from **Profile**; superusers from **Superusers → Password**.
+- **OIDC / SSO** — users whose identity comes from the identity provider sign in through the
+  provider; their passwords are optional.
+- **Email OTP** — once SMTP is configured, superuser logins can require a one-time code. MFA can
+  also be enforced for regular users under **Settings → Security**.
+
 ## OIDC / SSO
 
 Configured by a superuser under **Settings → OIDC**. The provider is registered as a PocketBase

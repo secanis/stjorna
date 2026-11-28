@@ -36,7 +36,10 @@ backends, and ships as a single Helm chart or a two-service Docker Compose stack
 
 ## Where to go next
 
+- [Feature overview](/docs/features/) — every capability in one table.
 - [Getting started](/docs/getting-started/) — spin it up and run the setup wizard.
 - [Installation](/docs/installation/) — Docker Compose or Helm, in detail.
+- [Catalog management](/docs/catalog/) — media, categories, products and public links.
+- [Administration](/docs/administration/) — tenants, users, statistics, settings and backups.
 - [Authentication & roles](/docs/auth-roles/) — accounts, roles and the access model.
 - [API reference](/docs/api/) — the live OpenAPI spec in Swagger UI.
