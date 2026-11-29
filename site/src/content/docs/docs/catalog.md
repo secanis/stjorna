@@ -37,6 +37,21 @@ On a media record you can:
 - See **Used in**: every product and category of the tenant that references the media.
 - Delete the record. If it is still referenced, the confirmation warns before removing it.
 
+### Labels
+
+Every media record can carry up to **5 free-form labels** (40 characters each), for example
+`hero`, `summer sale` or `logo`.
+
+- On the create and edit views, type a label into the **Labels** field and press **Enter** or
+  **,**. A label that does not exist yet is created automatically; existing labels are suggested
+  as you type.
+- Remove a chip with its **×**, or press **Backspace** in the empty input.
+- The media list has a **Filter by label** control and a Labels column; the free-text search also
+  matches labels.
+- The media pickers in product and category editors have the same label filter above the grid.
+- Labels are stored on the media record itself, so a label disappears from the suggestions as soon
+  as no media record uses it — there is no separate label list to clean up.
+
 ### Public links
 
 Tick **Public** on a media record to make that one file anonymously readable through

@@ -13,6 +13,7 @@ it in detail.
 | Products | Create, edit and delete products with name, slug, category, price, description, active flag, sort order, custom JSON fields and an ordered media gallery. See [Catalog management](/docs/catalog/#products). |
 | Categories | Create, edit and delete categories with a name, slug, description, active flag, sort order and a single cover image. See [Catalog management](/docs/catalog/#categories). |
 | Media library | Upload images and videos by drag-and-drop or file picker (up to 500 MiB), with automatic thumbnails, search, type filter and usage counts. See [Catalog management](/docs/catalog/#media). |
+| Media labels | Up to 5 free-form labels per file, created inline while typing; labels filter the media list and the product/category pickers. |
 | Image cropping | Crop an image in the browser before uploading or replace the stored file with the cropped version. |
 | Ordered galleries | Pick media from the library and drag to reorder it per product; the first item is the cover. |
 | Public media links | Opt a single image or video in as **public** and get a stable, token-free URL for embedding on any website. See [Embedding media](/docs/embedding-media/#b-single-file-embed-public-url). |
