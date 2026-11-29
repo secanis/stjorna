@@ -100,4 +100,23 @@ test.describe('Media labels', () => {
     await page.getByTestId('media-label-filter').click();
     await expect(page.getByTestId('media-label-filter-option-vanish')).toHaveCount(0);
   });
+
+  test('product and category media pickers filter by label', async ({ page, request }) => {
+    const heroId = await seedMedia(request, 'pick-hero.png', ['pick-hero']);
+    const cartId = await seedMedia(request, 'pick-cart.png', ['pick-cart']);
+
+    await page.goto(ctx.frontendUrl + '/products/new');
+    await page.waitForSelector('[data-testid="prod-media-picker"]', { timeout: 15000 });
+    await page.getByTestId('prod-media-label-filter').click();
+    await page.getByTestId('prod-media-label-filter-option-pick-hero').click();
+    await expect(page.getByTestId(`prod-media-pick-${heroId}`)).toBeVisible();
+    await expect(page.getByTestId(`prod-media-pick-${cartId}`)).toHaveCount(0);
+
+    await page.goto(ctx.frontendUrl + '/categories/new');
+    await page.waitForSelector('[data-testid="cat-media-picker"]', { timeout: 15000 });
+    await page.getByTestId('cat-media-label-filter').click();
+    await page.getByTestId('cat-media-label-filter-option-pick-hero').click();
+    await expect(page.getByTestId(`cat-media-pick-${heroId}`)).toBeVisible();
+    await expect(page.getByTestId(`cat-media-pick-${cartId}`)).toHaveCount(0);
+  });
 });
