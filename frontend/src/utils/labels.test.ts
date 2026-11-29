@@ -67,3 +67,16 @@ describe('labelFilterNeedle', () => {
     expect(labelFilterNeedle('art')).toBe('"art"');
   });
 });
+
+describe('collectLabels over a tenant vocabulary', () => {
+  it('does not cap the aggregate at MAX_LABELS', () => {
+    const records = Array.from({ length: MAX_LABELS + 3 }, (_, i) => ({ labels: [`v${i}`] }));
+    expect(collectLabels(records)).toHaveLength(MAX_LABELS + 3);
+  });
+});
+
+describe('labelFilterNeedle with special characters', () => {
+  it('strips quotes and backslashes so the JSON needle stays exact', () => {
+    expect(labelFilterNeedle('a"b\\c')).toBe('"abc"');
+  });
+});

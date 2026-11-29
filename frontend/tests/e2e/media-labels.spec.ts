@@ -90,6 +90,10 @@ test.describe('Media labels', () => {
   test('label disappears from suggestions when no media uses it', async ({ page, request }) => {
     const id = await seedMedia(request, 'vanish-label.png', ['vanish']);
 
+    await page.goto(ctx.frontendUrl + '/media');
+    await page.getByTestId('media-label-filter').click();
+    await expect(page.getByTestId('media-label-filter-option-vanish')).toBeVisible();
+
     await page.goto(`${ctx.frontendUrl}/media/${id}`);
     await page.waitForSelector('h1:has-text("Edit Media")', { timeout: 15000 });
     await page.getByTestId('media-labels-chip-vanish').getByRole('button').click();
@@ -99,6 +103,81 @@ test.describe('Media labels', () => {
     await page.goto(ctx.frontendUrl + '/media');
     await page.getByTestId('media-label-filter').click();
     await expect(page.getByTestId('media-label-filter-option-vanish')).toHaveCount(0);
+  });
+
+  test('replacing the file keeps the labels', async ({ page, request }) => {
+    const id = await seedMedia(request, 'replace-label.png', ['keep-me']);
+
+    await page.goto(`${ctx.frontendUrl}/media/${id}`);
+    await page.waitForSelector('h1:has-text("Edit Media")', { timeout: 15000 });
+    await page.locator('#media-file').setInputFiles('tests/fixtures/test-image.png');
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+    await expect(page.locator('text=Media saved successfully!')).toBeVisible({ timeout: 15000 });
+
+    await page.reload();
+    await page.waitForSelector('h1:has-text("Edit Media")', { timeout: 15000 });
+    await expect(page.getByTestId('media-labels-chip-keep-me')).toBeVisible();
+
+    const token = await adminToken(request);
+    const res = await request.get(`${ctx.pbUrl}/api/collections/media/records/${id}`, {
+      headers: { Authorization: token },
+    });
+    const record = await res.json();
+    expect(record.labels).toEqual(['keep-me']);
+  });
+
+  test('exact label filter does not match a longer label', async ({ page, request }) => {
+    await seedMedia(request, 'art-label.png', ['art']);
+    await seedMedia(request, 'cart-label.png', ['cart']);
+
+    await page.goto(ctx.frontendUrl + '/media');
+    await page.getByTestId('media-label-filter').click();
+    await page.getByTestId('media-label-filter-option-art').click();
+    await expect(page.locator('tbody')).toContainText('art-label.png', { timeout: 10000 });
+    await expect(page.locator('tbody')).not.toContainText('cart-label.png');
+  });
+
+  test('caps labels at five and rejects extra input', async ({ page }) => {
+    await page.goto(ctx.frontendUrl + '/media/new');
+    await page.locator('#media-file').waitFor({ state: 'attached', timeout: 15000 });
+    await page.locator('#media-file').setInputFiles('tests/fixtures/test-image.png');
+
+    const input = page.getByTestId('media-labels');
+    for (const label of ['one', 'two', 'three', 'four', 'five']) {
+      await input.fill(label);
+      await input.press('Enter');
+    }
+    await expect(input).toBeDisabled();
+    await expect(page.locator('[data-testid^="media-labels-chip-"]')).toHaveCount(5);
+    await expect(page.locator('text=Maximum 5 labels per file.')).toBeVisible();
+  });
+
+  test('empty Enter does not add a suggestion', async ({ page, request }) => {
+    await seedMedia(request, 'suggest-source.png', ['suggest']);
+
+    await page.goto(ctx.frontendUrl + '/media/new');
+    await page.locator('#media-file').waitFor({ state: 'attached', timeout: 15000 });
+    const input = page.getByTestId('media-labels');
+    await input.click();
+    await input.press('Enter');
+    await expect(page.locator('[data-testid^="media-labels-chip-"]')).toHaveCount(0);
+  });
+
+  test('server rejects invalid label payloads', async ({ request }) => {
+    const token = await adminToken(request);
+    const id = await seedMedia(request, 'invalid-labels.png', ['ok']);
+
+    const tooMany = await request.patch(`${ctx.pbUrl}/api/collections/media/records/${id}`, {
+      headers: { Authorization: token },
+      data: { labels: ['a', 'b', 'c', 'd', 'e', 'f'] },
+    });
+    expect(tooMany.status()).toBe(400);
+
+    const quoted = await request.patch(`${ctx.pbUrl}/api/collections/media/records/${id}`, {
+      headers: { Authorization: token },
+      data: { labels: ['a"b'] },
+    });
+    expect(quoted.status()).toBe(400);
   });
 
   test('product and category media pickers filter by label', async ({ page, request }) => {

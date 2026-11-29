@@ -270,13 +270,9 @@ export default function MediaEdit() {
         form.append('mime_type', formData().mime_type || pendingFile()!.type);
         form.append('size', String(formData().size || pendingFile()!.size));
         form.append('tenant', tenant);
+        form.append('labels', JSON.stringify(formData().labels));
 
-        let created = await pb.collection('media').create<Media>(form);
-        // PB drops a JSON field sent as a multipart text part; persist the
-        // labels in a follow-up update.
-        if (formData().labels.length > 0) {
-          created = await pb.collection('media').update<Media>(created.id, { labels: formData().labels });
-        }
+        const created = await pb.collection('media').create<Media>(form);
         sidebarStore.bump();
         // Stay in the editor on the new record; no bounce to the list.
         navigate(`/media/${created.id}`, { replace: true, state: { saved: true } });
@@ -296,7 +292,7 @@ export default function MediaEdit() {
         form.append('file', pendingFile()!);
         Object.entries(updateData).forEach(([key, value]) => {
           if (value !== null && value !== undefined) {
-            form.append(key, String(value));
+            form.append(key, key === 'labels' ? JSON.stringify(value) : String(value));
           }
         });
         const updated = await pb.collection('media').update<Media>(params.id!, form);

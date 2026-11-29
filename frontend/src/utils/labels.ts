@@ -60,12 +60,22 @@ export function labelMatches(recordLabels: unknown, label: string): boolean {
 }
 
 export function collectLabels(records: Array<{ labels?: unknown }>): string[] {
-  const all: unknown[] = [];
+  const seen = new Set<string>();
+  const out: string[] = [];
   for (const record of records) {
     const labels = record?.labels;
-    if (Array.isArray(labels)) all.push(...labels);
+    if (!Array.isArray(labels)) continue;
+    for (const value of labels) {
+      if (typeof value !== 'string') continue;
+      const label = normalizeLabel(value);
+      if (!label) continue;
+      const key = label.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(label);
+    }
   }
-  return normalizeLabels(all).sort((a, b) => a.localeCompare(b));
+  return out.sort((a, b) => a.localeCompare(b));
 }
 
 export function labelFilterNeedle(label: string): string {

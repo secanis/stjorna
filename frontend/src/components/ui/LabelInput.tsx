@@ -21,8 +21,10 @@ export default function LabelInput(props: LabelInputProps) {
   const [query, setQuery] = createSignal('');
   const [open, setOpen] = createSignal(false);
   const [activeIdx, setActiveIdx] = createSignal(0);
+  const [navigated, setNavigated] = createSignal(false);
   let inputRef: HTMLInputElement | undefined;
   let blurTimer: ReturnType<typeof setTimeout> | undefined;
+  const listId = `label-input-list-${props.id || props.testId || 'default'}`;
 
   const full = () => props.labels.length >= MAX_LABELS;
   const isDisabled = () => props.disabled || full();
@@ -59,6 +61,7 @@ export default function LabelInput(props: LabelInputProps) {
     if (next.length !== props.labels.length) props.onChange(next);
     setQuery('');
     setActiveIdx(0);
+    setNavigated(false);
     setOpen(false);
     inputRef?.focus();
   };
@@ -72,7 +75,10 @@ export default function LabelInput(props: LabelInputProps) {
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
-      const item = items()[activeIdx()];
+      // With an empty query, only commit a suggestion the user explicitly
+      // arrow-keyed to — never the first item on a bare Enter.
+      const canPickHighlighted = !!query().trim() || (open() && navigated());
+      const item = canPickHighlighted ? items()[activeIdx()] : undefined;
       const fallback = normalizedQuery();
       if (item) commit(item);
       else if (fallback) commit(fallback);
@@ -85,9 +91,12 @@ export default function LabelInput(props: LabelInputProps) {
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       setOpen(true);
+      setNavigated(true);
       setActiveIdx((i) => Math.min(i + 1, Math.max(0, items().length - 1)));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
+      setOpen(true);
+      setNavigated(true);
       setActiveIdx((i) => Math.max(0, i - 1));
     } else if (e.key === 'Escape') {
       setOpen(false);
@@ -126,17 +135,27 @@ export default function LabelInput(props: LabelInputProps) {
             id={props.id}
             data-testid={props.testId}
             type="text"
+            role="combobox"
             autocomplete="off"
             spellcheck={false}
             disabled={isDisabled()}
             value={query()}
             placeholder={full() ? '' : i18nStore.t('media.addLabel')}
+            aria-expanded={showDropdown()}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={
+              showDropdown() && items()[activeIdx()]
+                ? `${listId}-option-${activeIdx()}`
+                : undefined
+            }
             onInput={(e) => {
               setQuery(e.currentTarget.value);
               setActiveIdx(0);
+              setNavigated(false);
               setOpen(true);
             }}
-            onFocus={() => setOpen(true)}
+            onClick={() => setOpen(true)}
             onBlur={() => {
               blurTimer = setTimeout(() => setOpen(false), 120);
             }}
@@ -145,6 +164,7 @@ export default function LabelInput(props: LabelInputProps) {
           />
           <Show when={showDropdown()}>
             <ul
+              id={listId}
               class="absolute left-0 top-full mt-1 z-50 max-h-60 w-64 overflow-y-auto bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded shadow-lg"
               role="listbox"
             >
@@ -153,6 +173,7 @@ export default function LabelInput(props: LabelInputProps) {
                   const isCreate = () => queryIsNew() && i() === 0;
                   return (
                     <li
+                      id={`${listId}-option-${i()}`}
                       role="option"
                       aria-selected={i() === activeIdx()}
                       data-testid={isCreate() && props.testId ? `${props.testId}-create` : undefined}
