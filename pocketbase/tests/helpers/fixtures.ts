@@ -46,6 +46,7 @@ export interface MediaFixture {
   size?: number;
   width?: number;
   height?: number;
+  labels?: string[];
 }
 
 export interface WebhookFixture {

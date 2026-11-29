@@ -35,6 +35,7 @@ async function seedTenant(pb: PocketBase, opts: { name: string; plan?: string })
     size: 4096,
     width: 100,
     height: 100,
+    labels: ['stats-hero', 'stats-logo'],
   });
   return t;
 }
@@ -56,15 +57,17 @@ test.describe('Tenant statistics', () => {
 
     await page.goto(ctx.frontendUrl + '/tenants');
     await expect(page.getByRole('heading', { name: 'Tenants' })).toBeVisible();
-    // The Stats button next to the seeded tenant.
-    await page.locator(`button:has-text("Stats")`).first().click();
+    // The Stats button in the seeded tenant's row.
+    await page.locator('tr', { hasText: 'Stats Admin Tenant' }).locator('button:has-text("Stats")').click();
     await page.waitForURL(/\/tenants\/[^/]+\/stats/);
     await expect(page.getByRole('heading', { name: /statistics/i })).toBeVisible();
 
     // Wait for the snapshot to land (snapshot sections render after fetch).
     await expect(page.getByRole('heading', { name: 'Records' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Storage' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Labels', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Last 30 days' })).toBeVisible();
+    await expect(page.getByText('stats-hero')).toBeVisible();
 
     // Our seeded tenant: 1 category, 1 product, 1 media.
     await expect(page.getByText('Products', { exact: true }).first()).toBeVisible();

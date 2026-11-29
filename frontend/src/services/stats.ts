@@ -22,6 +22,11 @@ export interface MimeBreakdown {
     bytes: number;
 }
 
+export interface LabelCount {
+    label: string;
+    count: number;
+}
+
 export interface StatsSnapshot {
     ok: true;
     tenant: StatsTenant;
@@ -30,6 +35,10 @@ export interface StatsSnapshot {
         products: number;
         media: number;
         users: number;
+    };
+    labels: {
+        total: number;
+        top: LabelCount[];
     };
     storage: {
         media_bytes: number;
