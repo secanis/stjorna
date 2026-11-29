@@ -36,7 +36,7 @@ labels as filters in the pickers used by products and categories.
 
 ## Data model
 
-New migration `pocketbase/pb_migrations/1780003000_add_media_labels.js`:
+New migration `pocketbase/pb_migrations/1796000000_add_media_labels.js`:
 
 - Add `labels` as `JSONField` (`maxSize: 16384`) to the `media` collection.
 - Default value: empty JSON array (PB zero value `null` is read as `[]` in the frontend).

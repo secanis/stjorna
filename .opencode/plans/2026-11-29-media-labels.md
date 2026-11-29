@@ -34,7 +34,7 @@
 
 ## File Structure
 
-- Create: `pocketbase/pb_migrations/1780003000_add_media_labels.js` — schema.
+- Create: `pocketbase/pb_migrations/1796000000_add_media_labels.js` — schema.
 - Create: `frontend/src/utils/labels.ts` — normalisation + helpers.
 - Create: `frontend/src/utils/labels.test.ts` — unit coverage.
 - Create: `frontend/src/components/ui/LabelInput.tsx` — chip combobox.
@@ -52,7 +52,7 @@
 ### Task 1: Schema, Media type, label helpers
 
 **Files:**
-- Create: `pocketbase/pb_migrations/1780003000_add_media_labels.js`
+- Create: `pocketbase/pb_migrations/1796000000_add_media_labels.js`
 - Modify: `frontend/src/types/index.ts`
 - Create: `frontend/src/utils/labels.ts`
 - Test: `frontend/src/utils/labels.test.ts`
@@ -143,7 +143,7 @@ Expected: FAIL — module `./labels` cannot be resolved.
 
 - [ ] **Step 3: Add the migration and `Media.labels`**
 
-`pocketbase/pb_migrations/1780003000_add_media_labels.js`:
+`pocketbase/pb_migrations/1796000000_add_media_labels.js`:
 
 ```js
 /// <reference path="../pb_data/types.d.ts" />
@@ -196,7 +196,7 @@ Expected: PASS, 13 tests.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add pocketbase/pb_migrations/1780003000_add_media_labels.js frontend/src/types/index.ts frontend/src/utils/labels.ts frontend/src/utils/labels.test.ts
+git add pocketbase/pb_migrations/1796000000_add_media_labels.js frontend/src/types/index.ts frontend/src/utils/labels.ts frontend/src/utils/labels.test.ts
 git commit -m "feat(media): add labels schema and helpers"
 ```
 
@@ -501,7 +501,7 @@ Expected: PASS; ignore only pre-existing `toHaveScreenshot` pixel diffs in list-
 
 - [ ] **Step 3: Verify the migration applies on a fresh container**
 
-Confirm the e2e global setup boots a fresh PocketBase and the media creation test in Task 3 passes — that proves `1780003000_add_media_labels.js` ran. No separate command needed.
+Confirm the e2e global setup boots a fresh PocketBase and the media creation test in Task 3 passes — that proves `1796000000_add_media_labels.js` ran. No separate command needed.
 
 - [ ] **Step 4: Commit any fixes**
 
