@@ -10,16 +10,23 @@
 export const MAX_LABELS = 5;
 export const MAX_LABEL_LENGTH = 40;
 
-const INVALID_LABEL_CHARS = /["\\\u0000-\u001f\u007f]/g;
 const WHITESPACE_RUN = /\s+/g;
 
+function stripUnsafeChars(raw: string): string {
+  let out = '';
+  for (const ch of Array.from(raw)) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (ch === '"' || ch === '\\' || code < 0x20 || code === 0x7f) continue;
+    out += ch;
+  }
+  return out;
+}
+
 export function normalizeLabel(raw: string): string {
-  return String(raw ?? '')
-    .replace(INVALID_LABEL_CHARS, '')
+  const cleaned = stripUnsafeChars(String(raw ?? ''))
     .replace(WHITESPACE_RUN, ' ')
-    .trim()
-    .slice(0, MAX_LABEL_LENGTH)
     .trim();
+  return Array.from(cleaned).slice(0, MAX_LABEL_LENGTH).join('').trim();
 }
 
 export function normalizeLabels(input: unknown): string[] {

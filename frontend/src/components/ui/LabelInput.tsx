@@ -24,7 +24,7 @@ export default function LabelInput(props: LabelInputProps) {
   const [navigated, setNavigated] = createSignal(false);
   let inputRef: HTMLInputElement | undefined;
   let blurTimer: ReturnType<typeof setTimeout> | undefined;
-  const listId = `label-input-list-${props.id || props.testId || 'default'}`;
+  const listId = createMemo(() => `label-input-list-${props.id || props.testId || 'default'}`);
 
   const full = () => props.labels.length >= MAX_LABELS;
   const isDisabled = () => props.disabled || full();
@@ -142,11 +142,11 @@ export default function LabelInput(props: LabelInputProps) {
             value={query()}
             placeholder={full() ? '' : i18nStore.t('media.addLabel')}
             aria-expanded={showDropdown()}
-            aria-controls={listId}
+            aria-controls={listId()}
             aria-autocomplete="list"
             aria-activedescendant={
               showDropdown() && items()[activeIdx()]
-                ? `${listId}-option-${activeIdx()}`
+                ? `${listId()}-option-${activeIdx()}`
                 : undefined
             }
             onInput={(e) => {
@@ -164,7 +164,7 @@ export default function LabelInput(props: LabelInputProps) {
           />
           <Show when={showDropdown()}>
             <ul
-              id={listId}
+              id={listId()}
               class="absolute left-0 top-full mt-1 z-50 max-h-60 w-64 overflow-y-auto bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded shadow-lg"
               role="listbox"
             >
@@ -173,7 +173,7 @@ export default function LabelInput(props: LabelInputProps) {
                   const isCreate = () => queryIsNew() && i() === 0;
                   return (
                     <li
-                      id={`${listId}-option-${i()}`}
+                      id={`${listId()}-option-${i()}`}
                       role="option"
                       aria-selected={i() === activeIdx()}
                       data-testid={isCreate() && props.testId ? `${props.testId}-create` : undefined}
