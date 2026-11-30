@@ -358,6 +358,9 @@ export const dict = {
     confirmTenantAdminPassword: 'Confirm tenant admin password',
     linking: 'Linking...',
     completeSetup: 'Complete Setup',
+    telemetryLabel: 'Send anonymous usage statistics',
+    telemetryHint:
+      'Version, commit, deployment type and aggregate counts. No names, URLs or catalogue data.',
     doneTitle: 'Setup complete!',
     s3Active: 'S3 storage active',
     s3ActiveDesc: 'New uploads will be stored in bucket {{bucket}}.',

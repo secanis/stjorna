@@ -201,3 +201,57 @@ test.describe('Setup wizard storage step', () => {
     await expect(continueBtn).toBeDisabled();
   });
 });
+
+test.describe('Setup wizard telemetry opt-in', () => {
+  let ctx: TestContext;
+
+  test.beforeEach(async ({ page, request }) => {
+    ctx = getContext(page);
+    const status = await request.get(ctx.pbUrl + '/api/stjorna/setup-status');
+    expect(status.status()).toBe(200);
+    const body = await status.json();
+    expect(body.superuserExists).toBe(true);
+    await setSetupDone(ctx, request, false);
+  });
+
+  test.afterEach(async ({ request }) => {
+    await setSetupDone(ctx, request, true);
+  });
+
+  test('setup link step defaults telemetry on and persists opt-out', async ({ page, request }) => {
+    await openStorageStep(page, ctx);
+
+    // Storage step: accept the local-filesystem default and continue.
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page.getByText('Create your first tenant')).toBeVisible({ timeout: 30000 });
+
+    // Tenant step: unique slug so re-runs against the shared e2e DB don't
+    // collide, then continue to the link step.
+    const slug = `e2e-telemetry-${Date.now()}`;
+    await page.locator('input[type="text"]').nth(0).fill('E2E Telemetry');
+    await page.locator('input[type="text"]').nth(1).fill(slug);
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+
+    const checkbox = page.getByRole('checkbox', { name: /anonymous usage statistics/i });
+    await expect(checkbox).toBeChecked();
+    await checkbox.uncheck();
+
+    // Tenant-admin password: 10+ chars and different from the superuser's.
+    const tenantAdminPassword = 'telemetry-tenant-admin-1';
+    await page.locator('#user-password').fill(tenantAdminPassword);
+    await page.locator('#user-password-confirm').fill(tenantAdminPassword);
+
+    await page.getByRole('button', { name: 'Complete Setup', exact: true }).click();
+    await expect(page.getByText('Setup complete!')).toBeVisible({ timeout: 30000 });
+
+    // The opt-out must be persisted to instance_settings.
+    const token = await superuserToken(ctx, request);
+    const res = await request.get(ctx.pbUrl + '/api/collections/instance_settings/records?perPage=1', {
+      headers: { Authorization: token },
+    });
+    expect(res.ok()).toBeTruthy();
+    const items = (await res.json()).items as Array<{ telemetry_disabled?: boolean }>;
+    expect(items.length).toBeGreaterThan(0);
+    expect(items[0].telemetry_disabled).toBe(true);
+  });
+});

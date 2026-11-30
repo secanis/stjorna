@@ -371,6 +371,9 @@ export const dict: RawDictionary = {
     confirmTenantAdminPassword: "Confirmer le mot de passe de l'administrateur du client",
     linking: 'Liaison...',
     completeSetup: 'Terminer la configuration',
+    telemetryLabel: "Envoyer des statistiques d'utilisation anonymes",
+    telemetryHint:
+      'Version, commit, type de déploiement et compteurs agrégés. Aucun nom, URL ou donnée de catalogue.',
     doneTitle: 'Configuration terminée !',
     s3Active: 'Stockage S3 actif',
     s3ActiveDesc: 'Les nouveaux imports seront stockés dans le bucket {{bucket}}.',
