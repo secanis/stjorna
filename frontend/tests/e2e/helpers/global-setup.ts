@@ -69,6 +69,7 @@ export async function startPBContainer(): Promise<PocketBase> {
       `-e PB_SUPERUSER_EMAIL=${ADMIN_EMAIL} ` +
       `-e PB_SUPERUSER_PASSWORD=${ADMIN_PASSWORD} ` +
       `-e STJORNA_SETUP_TOKEN=${SETUP_TOKEN} ` +
+      `-e STJORNA_TELEMETRY=0 ` +
       `${PB_IMAGE}`,
     { encoding: 'utf8' },
   );
