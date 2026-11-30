@@ -204,9 +204,11 @@ test.describe('Setup wizard storage step', () => {
 
 test.describe('Setup wizard telemetry opt-in', () => {
   let ctx: TestContext;
+  let createdTenantSlug = '';
 
   test.beforeEach(async ({ page, request }) => {
     ctx = getContext(page);
+    createdTenantSlug = '';
     const status = await request.get(ctx.pbUrl + '/api/stjorna/setup-status');
     expect(status.status()).toBe(200);
     const body = await status.json();
@@ -216,6 +218,59 @@ test.describe('Setup wizard telemetry opt-in', () => {
 
   test.afterEach(async ({ request }) => {
     await setSetupDone(ctx, request, true);
+
+    // The wizard creates a real tenant and a tenant-admin users record. Left
+    // behind, they change the counts other specs assert on (Add User
+    // dropdown, user-management aggregation). Remove exactly what this test
+    // created: memberships → tenant → the admin-email user if it has no
+    // memberships left.
+    if (!createdTenantSlug) return;
+    const token = await superuserToken(ctx, request);
+    const headers = { Authorization: token };
+
+    const tenants = await request.get(
+      ctx.pbUrl +
+        '/api/collections/tenants/records?perPage=10&filter=' +
+        encodeURIComponent(`slug="${createdTenantSlug}"`),
+      { headers },
+    );
+    expect(tenants.ok()).toBeTruthy();
+    for (const tenant of ((await tenants.json()).items as Array<{ id: string }>)) {
+      const links = await request.get(
+        ctx.pbUrl +
+          '/api/collections/user_tenants/records?perPage=100&filter=' +
+          encodeURIComponent(`tenant="${tenant.id}"`),
+        { headers },
+      );
+      expect(links.ok()).toBeTruthy();
+      for (const link of ((await links.json()).items as Array<{ id: string }>)) {
+        const del = await request.delete(ctx.pbUrl + '/api/collections/user_tenants/records/' + link.id, { headers });
+        expect(del.ok()).toBeTruthy();
+      }
+      const delTenant = await request.delete(ctx.pbUrl + '/api/collections/tenants/records/' + tenant.id, { headers });
+      expect(delTenant.ok()).toBeTruthy();
+    }
+
+    const users = await request.get(
+      ctx.pbUrl +
+        '/api/collections/users/records?perPage=10&filter=' +
+        encodeURIComponent(`email="${ctx.credentials.adminEmail}"`),
+      { headers },
+    );
+    expect(users.ok()).toBeTruthy();
+    for (const user of ((await users.json()).items as Array<{ id: string }>)) {
+      const remaining = await request.get(
+        ctx.pbUrl +
+          '/api/collections/user_tenants/records?perPage=1&filter=' +
+          encodeURIComponent(`user="${user.id}"`),
+        { headers },
+      );
+      expect(remaining.ok()).toBeTruthy();
+      if (((await remaining.json()).items as Array<{ id: string }>).length === 0) {
+        const delUser = await request.delete(ctx.pbUrl + '/api/collections/users/records/' + user.id, { headers });
+        expect(delUser.ok()).toBeTruthy();
+      }
+    }
   });
 
   test('setup link step defaults telemetry on and persists opt-out', async ({ page, request }) => {
@@ -228,6 +283,7 @@ test.describe('Setup wizard telemetry opt-in', () => {
     // Tenant step: unique slug so re-runs against the shared e2e DB don't
     // collide, then continue to the link step.
     const slug = `e2e-telemetry-${Date.now()}`;
+    createdTenantSlug = slug;
     await page.locator('input[type="text"]').nth(0).fill('E2E Telemetry');
     await page.locator('input[type="text"]').nth(1).fill(slug);
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
