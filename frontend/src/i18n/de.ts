@@ -724,6 +724,7 @@ export const dict: RawDictionary = {
     telemetryTestSkipped: 'Ping übersprungen: {{reason}}',
     telemetryEnvOverride:
       'STJORNA_TELEMETRY=0 deaktiviert die Telemetrie unabhängig von dieser Einstellung.',
+    telemetryFailedToLoad: 'Telemetrie-Einstellungen konnten nicht geladen werden.',
   },
 
   oidc: {

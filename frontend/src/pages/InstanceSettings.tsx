@@ -26,8 +26,11 @@ export default function InstanceSettings() {
   const [superuserIPs, setSuperuserIPs] = createSignal('');
 
   const [telemetryLoading, setTelemetryLoading] = createSignal(true);
+  const [telemetryLoaded, setTelemetryLoaded] = createSignal(false);
   const [telemetryId, setTelemetryId] = createSignal<string | null>(null);
-  const [telemetryEnabled, setTelemetryEnabled] = createSignal(true);
+  // Default false: the toggle must never read "enabled" before a successful
+  // load proves it (a failed load would otherwise invert the real opt-out).
+  const [telemetryEnabled, setTelemetryEnabled] = createSignal(false);
   const [telemetryInstanceId, setTelemetryInstanceId] = createSignal('');
   const [telemetryLastPing, setTelemetryLastPing] = createSignal('');
   const [telemetrySaving, setTelemetrySaving] = createSignal(false);
@@ -51,8 +54,9 @@ export default function InstanceSettings() {
         setTelemetryInstanceId('');
         setTelemetryLastPing('');
       }
+      setTelemetryLoaded(true);
     } catch (e: unknown) {
-      console.warn('Failed to load telemetry settings:', errorMessage(e));
+      setTelemetryError(errorMessage(e, i18nStore.t('instanceSettings.telemetryFailedToLoad')));
     } finally {
       setTelemetryLoading(false);
     }
@@ -283,7 +287,7 @@ export default function InstanceSettings() {
               type="checkbox"
               checked={telemetryEnabled()}
               onChange={(e) => handleTelemetryToggle(e.currentTarget.checked)}
-              disabled={telemetrySaving()}
+              disabled={telemetrySaving() || !telemetryLoaded()}
               class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
             />
             <label for="telemetry-enabled" class="text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -332,7 +336,7 @@ export default function InstanceSettings() {
             <button
               type="button"
               onClick={handleTelemetryTest}
-              disabled={telemetryTesting()}
+              disabled={telemetryTesting() || !telemetryLoaded()}
               class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-white font-medium py-2 px-4 rounded disabled:opacity-50 flex items-center gap-2"
             >
               <Send size={16} />

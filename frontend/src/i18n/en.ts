@@ -705,6 +705,7 @@ export const dict = {
     telemetryTestOk: 'Ping sent.',
     telemetryTestSkipped: 'Ping skipped: {{reason}}',
     telemetryEnvOverride: 'STJORNA_TELEMETRY=0 disables telemetry regardless of this setting.',
+    telemetryFailedToLoad: 'Failed to load telemetry settings.',
   },
 
   oidc: {
