@@ -51,7 +51,8 @@ COPY --from=download /download/pocketbase /app/pocketbase
 # Release tag (set by .github/workflows/release.yml); shown as the OpenAPI
 # info.version. "dev" → "3.x".
 ARG STJORNA_VERSION=dev
-ENV STJORNA_VERSION=${STJORNA_VERSION}
+ARG STJORNA_COMMIT=local
+ENV STJORNA_VERSION=${STJORNA_VERSION} STJORNA_COMMIT=${STJORNA_COMMIT}
 
 COPY pb_migrations /app/pb_migrations
 COPY pb_hooks /app/pb_hooks

@@ -171,6 +171,14 @@ pocketbase:
   # code only goes to the log.
   # NEVER enable in production — OTP codes are authentication secrets.
   logOtp: ""
+  # -- Anonymous instance telemetry (RÝNI). Sends one daily ping with the
+  # instance id, version, commit, deployment, aggregate user/tenant/product
+  # counts and media storage. No names, URLs or catalogue data. Set to
+  # false for STJORNA_TELEMETRY=0.
+  telemetry:
+    enabled: true
+  # -- Deployment kind reported in the telemetry ping.
+  deployment: helm
   podSecurityContext:
     # -- Run PB as the `pocketbase` user (uid 1000 in the image).
     runAsUser: 1000
