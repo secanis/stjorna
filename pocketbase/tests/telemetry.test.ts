@@ -167,11 +167,11 @@ describe('STJÓRNA telemetry: POST /api/stjorna/telemetry/ping', () => {
     await stopMock();
   }, 60_000);
 
-  describe('A — main container: zeros, counts, storage, opt-out, endpoint failure', () => {
+  describe('A — main container: payload shape, opt-out, endpoint failure', () => {
     let tenantId = '';
     let tenantUserToken = '';
 
-    it('first ping on a headless instance reports zeros and creates one settings row', async () => {
+    it('first ping on a headless instance creates one settings row and sends identity only', async () => {
       received.length = 0;
       const tenant = await pbA.collection('tenants').create({
         name: 'Telemetry Tenant',
@@ -191,14 +191,9 @@ describe('STJÓRNA telemetry: POST /api/stjorna/telemetry/ping', () => {
         version: 'v9.9.9-test',
         build: '0123456',
         deployment: 'docker',
-        activeUsers: 0,
-        storageGb: 0,
-        tenants: 1,
-        products: 0,
       });
       expect(Object.keys(received[0]).sort()).toEqual([
-        'activeUsers', 'build', 'deployment', 'instance_id',
-        'products', 'storageGb', 'tenants', 'version',
+        'build', 'deployment', 'instance_id', 'version',
       ]);
 
       // exactly one instance_settings row; id reused on the next ping
@@ -208,7 +203,7 @@ describe('STJÓRNA telemetry: POST /api/stjorna/telemetry/ping', () => {
       expect(list.items[0].telemetry_instance_id).toBe(received[0].instance_id);
     });
 
-    it('second forced ping reports seeded counts, same id, storage 1.5', async () => {
+    it('second forced ping reuses the id and sends no aggregates', async () => {
       const userEmail = `tel-${Date.now()}@stjorna.test`;
       const userPassword = 'testpassword123456';
       const user = await pbA.collection('users').create({
@@ -223,6 +218,7 @@ describe('STJÓRNA telemetry: POST /api/stjorna/telemetry/ping', () => {
       await userPb.collection('users').authWithPassword(userEmail, userPassword);
       tenantUserToken = userPb.authStore.token;
 
+      // Data that must NOT appear in the payload: products and media.
       await pbA.collection('products').create({
         tenant: tenantId,
         name: 'Telemetry Product',
@@ -241,7 +237,8 @@ describe('STJÓRNA telemetry: POST /api/stjorna/telemetry/ping', () => {
       expect(r.body.ok).toBe(true);
       expect(r.body.statusCode).toBe(204);
       expect(received.length).toBe(2);
-      expect(received[1]).toEqual({ ...received[0], activeUsers: 1, storageGb: 1.5, products: 1 });
+      expect(received[1]).toEqual(received[0]);
+      expect(received[1].instance_id).toBe(received[0].instance_id);
     });
 
     it('forced ping against a 500 endpoint reports ok:false and does not advance last_ping', async () => {

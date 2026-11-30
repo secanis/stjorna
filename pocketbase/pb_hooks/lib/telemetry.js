@@ -117,46 +117,24 @@ function instanceId(app) {
     return fresh;
 }
 
-// setup_done true, or at least one tenant.
+// setup_done true, or at least one tenant. Cheap COUNT; nothing is sent.
 function isConfigured(app) {
     try {
         var s = findSettings(app);
         if (s && http.getR(s, "setup_done") === true) return true;
     } catch (_e) {}
     try {
-        return counts(app).tenants > 0;
+        var model = new DynamicModel({ n: 0 });
+        app.db().newQuery("SELECT COUNT(*) AS n FROM tenants").one(model);
+        return (Number(model.n) || 0) > 0;
     } catch (_e) {
         return false;
     }
 }
 
-// One SQL query for all aggregates; never loads media rows into JS.
-function counts(app) {
-    var model = new DynamicModel({ activeUsers: 0, mediaBytes: 0, tenants: 0, products: 0 });
-    app.db().newQuery(
-        "SELECT " +
-        "(SELECT COUNT(DISTINCT \"user\") FROM user_tenants) AS activeUsers, " +
-        "COALESCE((SELECT SUM(size) FROM media), 0) AS mediaBytes, " +
-        "(SELECT COUNT(*) FROM tenants) AS tenants, " +
-        "(SELECT COUNT(*) FROM products) AS products"
-    ).one(model);
-    return {
-        activeUsers: Number(model.activeUsers) || 0,
-        mediaBytes: Number(model.mediaBytes) || 0,
-        tenants: Number(model.tenants) || 0,
-        products: Number(model.products) || 0,
-    };
-}
-
-// The exact 8-key payload the endpoint receives.
-function payload(app, id) {
-    var c;
-    try {
-        c = counts(app);
-    } catch (err) {
-        c = { activeUsers: 0, mediaBytes: 0, tenants: 0, products: 0 };
-        warn(new Error("counts failed: " + String((err && err.message) || err)));
-    }
+// The exact payload the endpoint receives. Identity and build info only:
+// no user/product/media/tenant aggregates leave the instance.
+function payload(id) {
     var version = "dev";
     try {
         version = String($os.getenv("STJORNA_VERSION") || "").trim() || "dev";
@@ -180,10 +158,6 @@ function payload(app, id) {
         version: version,
         build: build,
         deployment: deployment,
-        activeUsers: c.activeUsers,
-        storageGb: Math.round((c.mediaBytes / 1e9) * 100) / 100,
-        tenants: c.tenants,
-        products: c.products,
     };
 }
 
@@ -220,7 +194,7 @@ function runPing(app, opts) {
         }
         var id = instanceId(app);
         if (!id) return { ok: false, error: "could not persist instance id" };
-        var body = payload(app, id);
+        var body = payload(id);
         var result = sendPing(body);
         markAttempt();
         if (!result || !result.ok || result.statusCode !== 204) {

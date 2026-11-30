@@ -41,18 +41,14 @@ STJORNA_TELEMETRY_ENDPOINT=https://stats.example.com/i/your-site
 
 ## Payload
 
-The request body is exactly these eight keys:
+The request body is exactly these four keys:
 
 ```json
 {
   "instance_id": "32 random hex chars",
   "version": "v3.1.0",
   "build": "abcdef1",
-  "deployment": "helm",
-  "activeUsers": 7,
-  "storageGb": 1.42,
-  "tenants": 1,
-  "products": 23
+  "deployment": "helm"
 }
 ```
 
@@ -62,17 +58,13 @@ The request body is exactly these eight keys:
 | `version` | The instance's `STJORNA_VERSION`. |
 | `build` | The first 7 characters of `STJORNA_COMMIT`. |
 | `deployment` | `helm`, `docker` or `bare` (see [`STJORNA_DEPLOYMENT`](/docs/configuration/#environment-variables)). |
-| `activeUsers` | Number of distinct users with access to at least one tenant. |
-| `storageGb` | Total size of stored media in bytes divided by `1e9`, rounded to two decimals. |
-| `tenants` | Number of tenants. |
-| `products` | Number of products. |
 
 ### What is not sent
 
 - Instance name, instance URL or hostname.
 - Superuser or admin email addresses, user names.
 - Tenant names, product names, category names or any other catalogue data.
-- Per-tenant breakdowns — `activeUsers`, `tenants` and `products` are instance-wide totals.
+- Usage counts: no users, tenants, products, media files or storage sizes.
 - IP addresses. RÝNI does not store them.
 
 ## Turning it off
@@ -83,7 +75,7 @@ Any one of these disables telemetry:
   is checked by default.
 - **Settings → General** (`/settings/general`): toggle *Send anonymous usage statistics* off. A
   disabled instance sends nothing, regardless of the schedule. The same card shows the instance ID,
-  the last ping time and a *Send test ping* button.
+  the last ping time and a *Rotate instance ID* button.
 - **Environment:** set `STJORNA_TELEMETRY=0`. This overrides the UI toggle and is the option to use
   in automation, containers and secrets-free deployments. Accepted off values: `0`, `false`, `no`,
   `off`.
@@ -98,6 +90,10 @@ The instance ID is what identifies a deployment across pings. It is random, cont
 about the instance, and is generated on the first ping. Once generated it is shown on
 **Settings → General** next to the telemetry toggle.
 
+*Rotate instance ID* replaces it with a new random ID and, when telemetry is enabled, sends the next
+ping under the new identity. RÝNI then counts the instance as new; the previous ID stays in the
+statistics already collected. Rotation cannot be undone.
+
 Deleting the record or wiping `instance_settings` makes the next ping generate a new ID, so the
 instance then counts as a new one.
 
@@ -106,7 +102,5 @@ To have stored telemetry removed from RÝNI, open an issue on
 
 ## RÝNI configuration (operator note)
 
-The RÝNI site **Stjorna** must declare all four extra fields — `build` (string), `storageGb`
-(number), `tenants` (number) and `products` (number) — so RÝNI stores them; the dashboard can chart
-the numeric ones. This is a one-time setting on the RÝNI side, not something the STJÓRNA instance
-controls.
+The RÝNI site **Stjorna** must declare `build` (string) as an extra field so RÝNI stores it. This is a
+one-time setting on the RÝNI side, not something the STJÓRNA instance controls.

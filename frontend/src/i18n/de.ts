@@ -373,7 +373,7 @@ export const dict: RawDictionary = {
     completeSetup: 'Einrichtung abschließen',
     telemetryLabel: 'Anonyme Nutzungsstatistik senden',
     telemetryHint:
-      'Version, Commit, Deployment-Art und aggregierte Zahlen. Keine Namen, URLs oder Katalogdaten.',
+      'Version, Commit und Deployment-Art. Keine Namen, URLs, Tenant- oder Katalogdaten.',
     doneTitle: 'Einrichtung abgeschlossen!',
     s3Active: 'S3-Speicher aktiv',
     s3ActiveDesc: 'Neue Uploads werden im Bucket {{bucket}} gespeichert.',
@@ -717,14 +717,15 @@ export const dict: RawDictionary = {
     saveInstanceSettings: 'Instanz-Einstellungen speichern',
     telemetryTitle: 'Anonyme Nutzungsstatistik',
     telemetryDescription:
-      'Ein täglicher Ping mit Version, Commit, Deployment-Art und aggregierten Zahlen (Benutzer, Tenants, Produkte, Medienspeicher). Keine Namen, URLs oder Katalogdaten.',
+      'Ein täglicher Ping mit Version, Commit und Deployment-Art. Keine Namen, URLs, Tenant- oder Katalogdaten.',
     telemetryEnabled: 'Anonyme Nutzungsstatistik senden',
     telemetryInstanceId: 'Instanz-ID',
     telemetryLastPing: 'Letzter Ping',
     telemetryNever: 'Nie',
-    telemetrySendTest: 'Test-Ping senden',
-    telemetryTestOk: 'Ping gesendet.',
-    telemetryTestSkipped: 'Ping übersprungen: {{reason}}',
+    telemetryRotate: 'Instanz-ID rotieren',
+    telemetryRotateConfirm:
+      'Instanz-ID rotieren? RÝNI behandelt diese Instanz dann als neu; die alte ID bleibt in bestehenden Statistiken. Das kann nicht rückgängig gemacht werden.',
+    telemetryRotated: 'Instanz-ID rotiert.',
     telemetryEnvOverride:
       'STJORNA_TELEMETRY=0 deaktiviert die Telemetrie unabhängig von dieser Einstellung.',
     telemetryFailedToLoad: 'Telemetrie-Einstellungen konnten nicht geladen werden.',

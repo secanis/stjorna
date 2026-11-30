@@ -373,7 +373,7 @@ export const dict: RawDictionary = {
     completeSetup: 'Terminer la configuration',
     telemetryLabel: "Envoyer des statistiques d'utilisation anonymes",
     telemetryHint:
-      'Version, commit, type de déploiement et compteurs agrégés. Aucun nom, URL ou donnée de catalogue.',
+      'Version, commit et type de déploiement. Aucun nom, URL, donnée de tenant ou de catalogue.',
     doneTitle: 'Configuration terminée !',
     s3Active: 'Stockage S3 actif',
     s3ActiveDesc: 'Les nouveaux imports seront stockés dans le bucket {{bucket}}.',
@@ -717,14 +717,15 @@ export const dict: RawDictionary = {
     saveInstanceSettings: "Enregistrer les paramètres de l'instance",
     telemetryTitle: "Statistiques d'utilisation anonymes",
     telemetryDescription:
-      'Un ping quotidien avec la version, le commit, le type de déploiement et des compteurs agrégés (utilisateurs, tenants, produits, stockage). Aucun nom, URL ou donnée de catalogue.',
+      'Un ping quotidien avec la version, le commit et le type de déploiement. Aucun nom, URL, donnée de tenant ou de catalogue.',
     telemetryEnabled: "Envoyer des statistiques d'utilisation anonymes",
     telemetryInstanceId: "ID d'instance",
     telemetryLastPing: 'Dernier ping',
     telemetryNever: 'Jamais',
-    telemetrySendTest: 'Envoyer un ping de test',
-    telemetryTestOk: 'Ping envoyé.',
-    telemetryTestSkipped: 'Ping ignoré : {{reason}}',
+    telemetryRotate: "Renouveler l'ID d'instance",
+    telemetryRotateConfirm:
+      "Renouveler l'ID d'instance ? RÝNI considérera cette instance comme nouvelle ; l'ancienne ID reste dans les statistiques existantes. Action irréversible.",
+    telemetryRotated: "ID d'instance renouvelée.",
     telemetryEnvOverride:
       'STJORNA_TELEMETRY=0 désactive la télémétrie indépendamment de ce réglage.',
     telemetryFailedToLoad: 'Impossible de charger les paramètres de télémétrie.',

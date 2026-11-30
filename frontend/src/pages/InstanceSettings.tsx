@@ -3,7 +3,7 @@ import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
-import { Save, Send, Copy, Check } from 'lucide-solid';
+import { Save, RefreshCw, Copy, Check } from 'lucide-solid';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 import DescriptionBlock from '~/components/settings/DescriptionBlock';
 import { errorMessage } from '~/utils/errors';
@@ -34,7 +34,7 @@ export default function InstanceSettings() {
   const [telemetryInstanceId, setTelemetryInstanceId] = createSignal('');
   const [telemetryLastPing, setTelemetryLastPing] = createSignal('');
   const [telemetrySaving, setTelemetrySaving] = createSignal(false);
-  const [telemetryTesting, setTelemetryTesting] = createSignal(false);
+  const [telemetryRotating, setTelemetryRotating] = createSignal(false);
   const [telemetryStatus, setTelemetryStatus] = createSignal('');
   const [telemetryError, setTelemetryError] = createSignal('');
   const [copiedId, setCopiedId] = createSignal(false);
@@ -147,35 +147,56 @@ export default function InstanceSettings() {
     }
   };
 
-  const handleTelemetryTest = async () => {
-    setTelemetryTesting(true);
+  const generateInstanceId = (): string => {
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  };
+
+  const handleRotateInstanceId = async () => {
+    if (!window.confirm(i18nStore.t('instanceSettings.telemetryRotateConfirm'))) return;
+
+    setTelemetryRotating(true);
     setTelemetryStatus('');
     setTelemetryError('');
     try {
-      const res = await pb.send('/api/stjorna/telemetry/ping', {
-        method: 'POST',
-        body: { force: true },
-      });
-      if (res && res.ok) {
-        if (res.skipped) {
-          setTelemetryStatus(
-            i18nStore.t('instanceSettings.telemetryTestSkipped', { reason: String(res.skipped) }),
-          );
-        } else {
-          setTelemetryStatus(i18nStore.t('instanceSettings.telemetryTestOk'));
-        }
+      const id = generateInstanceId();
+      // Reset last-ping with the id so the next ping reports the new identity
+      // immediately instead of waiting for the 20 h boot guard.
+      if (telemetryId()) {
+        await pb.collection('instance_settings').update(telemetryId()!, {
+          telemetry_instance_id: id,
+          telemetry_last_ping: '',
+        });
       } else {
-        setTelemetryError(
-          String((res && res.error) || i18nStore.t('common.somethingWentWrong')),
-        );
+        const created = await pb.collection('instance_settings').create({
+          telemetry_instance_id: id,
+          telemetry_last_ping: '',
+          telemetry_disabled: !telemetryEnabled(),
+        });
+        setTelemetryId(created.id);
       }
-      // A successful send can mint the instance id / last-ping timestamp;
-      // re-read so the card reflects them.
-      await loadTelemetry();
+      setTelemetryInstanceId(id);
+      setTelemetryLastPing('');
+      setTelemetryStatus(i18nStore.t('instanceSettings.telemetryRotated'));
+      setTimeout(() => setTelemetryStatus(''), 3000);
+
+      // Register the new id right away when telemetry is on. The endpoint
+      // still honours the env kill switch and returns a skipped result.
+      if (telemetryEnabled()) {
+        const res = await pb.send('/api/stjorna/telemetry/ping', {
+          method: 'POST',
+          body: { force: true },
+        });
+        if (res && res.ok) {
+          await loadTelemetry();
+        } else {
+          setTelemetryError(String((res && res.error) || i18nStore.t('common.somethingWentWrong')));
+        }
+      }
     } catch (e: unknown) {
-      setTelemetryError(errorMessage(e, i18nStore.t('common.somethingWentWrong')));
+      setTelemetryError(errorMessage(e, i18nStore.t('common.failedToSave')));
     } finally {
-      setTelemetryTesting(false);
+      setTelemetryRotating(false);
     }
   };
 
@@ -335,12 +356,12 @@ export default function InstanceSettings() {
           <div class="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={handleTelemetryTest}
-              disabled={telemetryTesting() || !telemetryLoaded() || !telemetryEnabled()}
+              onClick={handleRotateInstanceId}
+              disabled={telemetryRotating() || !telemetryLoaded() || telemetrySaving()}
               class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-white font-medium py-2 px-4 rounded disabled:opacity-50 flex items-center gap-2"
             >
-              <Send size={16} />
-              {telemetryTesting() ? i18nStore.t('common.loading') : i18nStore.t('instanceSettings.telemetrySendTest')}
+              <RefreshCw size={16} />
+              {telemetryRotating() ? i18nStore.t('common.loading') : i18nStore.t('instanceSettings.telemetryRotate')}
             </button>
           </div>
 

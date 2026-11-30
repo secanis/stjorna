@@ -46,9 +46,34 @@ test.describe('Instance telemetry settings', () => {
     // The row must exist and show the visible empty-state placeholder (the
     // e2e container runs with STJORNA_TELEMETRY=0, so no ping can generate
     // an instance id). Never assert a generated 32-hex id here.
-    await expect(page.getByText('Instance ID')).toBeVisible();
+    await expect(page.getByText('Instance ID', { exact: true })).toBeVisible();
     await expect(page.getByText('— None —')).toBeVisible();
     await expect(page.getByText('Last ping')).toBeVisible();
     await expect(page.getByText('Never')).toBeVisible();
+  });
+
+  test('rotating the instance id persists a new random id', async ({ page }) => {
+    const ctx = getContext(page);
+    await ctx.loginAsAdmin();
+
+    await page.goto(ctx.frontendUrl + '/settings/general');
+    await expect(page.getByRole('heading', { name: 'General Settings' })).toBeVisible();
+
+    // A previous test may have disabled telemetry; rotation works either
+    // way, but enable it so the post-rotate forced ping path is exercised.
+    const checkbox = page.getByRole('checkbox', { name: 'Send anonymous usage statistics' });
+    if (!(await checkbox.isChecked())) await checkbox.check();
+
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: 'Rotate instance ID' }).click();
+    await expect(page.getByText('Instance ID rotated.')).toBeVisible();
+
+    const pb = await adminPb(ctx.pbUrl, ctx.credentials.adminEmail, ctx.credentials.adminPassword);
+    const list = await pb.collection('instance_settings').getList(1, 1);
+    const id = String(list.items[0].telemetry_instance_id || '');
+    expect(id).toMatch(/^[0-9a-f]{32}$/);
+
+    await page.reload();
+    await expect(page.locator('code', { hasText: id })).toBeVisible();
   });
 });

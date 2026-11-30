@@ -360,7 +360,7 @@ export const dict = {
     completeSetup: 'Complete Setup',
     telemetryLabel: 'Send anonymous usage statistics',
     telemetryHint:
-      'Version, commit, deployment type and aggregate counts. No names, URLs or catalogue data.',
+      'Version, commit and deployment type. No names, URLs, tenant or catalogue data.',
     doneTitle: 'Setup complete!',
     s3Active: 'S3 storage active',
     s3ActiveDesc: 'New uploads will be stored in bucket {{bucket}}.',
@@ -699,14 +699,15 @@ export const dict = {
     saveInstanceSettings: 'Save Instance Settings',
     telemetryTitle: 'Anonymous usage statistics',
     telemetryDescription:
-      "One daily ping with this instance's version, commit, deployment type and aggregate counts (users, tenants, products, media storage). No names, URLs or catalogue data.",
+      "One daily ping with this instance's version, commit and deployment type. No names, URLs, tenant data or catalogue data.",
     telemetryEnabled: 'Send anonymous usage statistics',
     telemetryInstanceId: 'Instance ID',
     telemetryLastPing: 'Last ping',
     telemetryNever: 'Never',
-    telemetrySendTest: 'Send test ping',
-    telemetryTestOk: 'Ping sent.',
-    telemetryTestSkipped: 'Ping skipped: {{reason}}',
+    telemetryRotate: 'Rotate instance ID',
+    telemetryRotateConfirm:
+      'Rotate the instance ID? RÝNI will treat this instance as new; the old ID stays in existing statistics. This cannot be undone.',
+    telemetryRotated: 'Instance ID rotated.',
     telemetryEnvOverride: 'STJORNA_TELEMETRY=0 disables telemetry regardless of this setting.',
     telemetryFailedToLoad: 'Failed to load telemetry settings.',
   },

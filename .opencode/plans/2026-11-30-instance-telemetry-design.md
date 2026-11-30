@@ -145,16 +145,17 @@ duplicates: find-first, then create.
 
 ### Payload
 
+> Update 2026-12-01 (approved after implementation): no usage aggregates. The
+> payload carries identity and build information only — no user, tenant,
+> product or media counts. The UI test-ping button was replaced by "Rotate
+> instance ID".
+
 ```json
 {
   "instance_id": "9f2c...32hex",
   "version": "v3.1.0",
   "build": "abcdef1",
-  "deployment": "helm",
-  "activeUsers": 7,
-  "storageGb": 1.42,
-  "tenants": 1,
-  "products": 23
+  "deployment": "helm"
 }
 ```
 
@@ -172,26 +173,13 @@ duplicates: find-first, then create.
   `pocketbase` image in `.github/workflows/release.yml` (today only the
   frontend image gets it).
 - `deployment`: `STJORNA_DEPLOYMENT` env override, else `helm` when
-  `KUBERNETES_SERVICE_HOST` is set, `docker` when `/.dockerenv` exists, else
-  `bare`. Helm values set `STJORNA_DEPLOYMENT=helm` explicitly; compose sets
-  `docker`.
-- `activeUsers`: `SELECT COUNT(DISTINCT user) FROM user_tenants` — the number of
-  real users with access to at least one tenant. Chosen over total `users`
-  because PB v0.40 has no last-login field; "active" here means "has access",
-  and that is what the docs will say. Adding login tracking is out of scope.
-- `storageGb`: `COALESCE(SUM(size),0) FROM media` divided by 1e9, rounded to 2
-  decimals. Media bytes, not SQLite file size. No row scan in JS; one SQL
-  aggregate.
-- `tenants`: `COUNT(*) FROM tenants`. Single- vs multi-tenant usage.
-- `products`: `COUNT(*) FROM products`. Distinguishes a real catalogue from an
-  installed-but-unused instance.
-- RÝNI site config must declare `tenants` and `products` as `number` extras
-  alongside `build` (`string`) and `storageGb` (`number`); undeclared keys are
-  dropped at ingest. This is an operator step in the RÝNI dashboard, documented
-  in the STJÓRNA telemetry docs page.
+  `KUBERNETES_SERVICE_HOST` is set, else `bare`. Helm values set
+  `STJORNA_DEPLOYMENT=helm` explicitly; compose sets `docker`.
+- RÝNI site config must declare `build` (`string`) as an extra; undeclared keys
+  are dropped at ingest. This is an operator step in the RÝNI dashboard,
+  documented in the STJÓRNA telemetry docs page.
 - Request: `Content-Type: application/json`, timeout 5 s, body < 1 KB. Any
-  non-204 response or thrown error is logged at warn level with the status and
-  swallowed.
+  non-204 response or thrown error is logged at warn level and swallowed.
 
 ### Opt-out plumbing
 
@@ -303,10 +291,9 @@ This makes the kill-switch untestable in the shared container, so:
 
 ## Calls made by the builder (check these while reading)
 
-1. `activeUsers` = distinct tenant members, because PB has no last-login.
-2. `storageGb` = media bytes, not database size; `tenants` and `products` are
-   aggregate counts.
-3. Daily time 04:17 UTC; a guarded 1-minute boot cron fills in new/restarted
+1. No usage aggregates are sent (superseding the earlier `activeUsers`,
+   `storageGb`, `tenants`, `products` decision).
+2. Daily time 04:17 UTC; a guarded 1-minute boot cron fills in new/restarted
    instances (the JSVM has no `setTimeout`).
 4. Configured = `setup_done` **or** ≥1 tenant, so headless installs are counted;
    `instance_settings` is created lazily when missing.
@@ -314,7 +301,7 @@ This makes the kill-switch untestable in the shared container, so:
 6. Version is sent as the shipped tag with leading `v`; build is the 7-char
    commit. Passing `STJORNA_COMMIT` to the PB image is a small release-workflow
    change; without it the field is `unknown`.
-7. Manual superuser-only ping route, primarily for the "Send test ping" button
-   and deterministic tests.
+7. Manual superuser-only ping route, used by the "Rotate instance ID" action
+   (immediate registration of the new id) and deterministic tests.
 8. Tests and CI always run with `STJORNA_TELEMETRY=0`; the enabled path is proven
    in a throwaway container against a local mock.
