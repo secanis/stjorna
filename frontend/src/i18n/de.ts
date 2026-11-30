@@ -712,6 +712,18 @@ export const dict: RawDictionary = {
       'Beschränken Sie Superuser-Anmeldungen auf diese IPs oder CIDR-Subnetze. Leer lassen, um jede IP zuzulassen.',
     saved: 'Instanz-Einstellungen erfolgreich gespeichert!',
     saveInstanceSettings: 'Instanz-Einstellungen speichern',
+    telemetryTitle: 'Anonyme Nutzungsstatistik',
+    telemetryDescription:
+      'Ein täglicher Ping mit Version, Commit, Deployment-Art und aggregierten Zahlen (Benutzer, Tenants, Produkte, Medienspeicher). Keine Namen, URLs oder Katalogdaten.',
+    telemetryEnabled: 'Anonyme Nutzungsstatistik senden',
+    telemetryInstanceId: 'Instanz-ID',
+    telemetryLastPing: 'Letzter Ping',
+    telemetryNever: 'Nie',
+    telemetrySendTest: 'Test-Ping senden',
+    telemetryTestOk: 'Ping gesendet.',
+    telemetryTestSkipped: 'Ping übersprungen: {{reason}}',
+    telemetryEnvOverride:
+      'STJORNA_TELEMETRY=0 deaktiviert die Telemetrie unabhängig von dieser Einstellung.',
   },
 
   oidc: {

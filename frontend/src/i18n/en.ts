@@ -694,6 +694,17 @@ export const dict = {
     superuserIpsHint: 'Restrict superuser logins to these IPs or CIDR subnets. Leave empty to allow any IP.',
     saved: 'Instance settings saved successfully!',
     saveInstanceSettings: 'Save Instance Settings',
+    telemetryTitle: 'Anonymous usage statistics',
+    telemetryDescription:
+      "One daily ping with this instance's version, commit, deployment type and aggregate counts (users, tenants, products, media storage). No names, URLs or catalogue data.",
+    telemetryEnabled: 'Send anonymous usage statistics',
+    telemetryInstanceId: 'Instance ID',
+    telemetryLastPing: 'Last ping',
+    telemetryNever: 'Never',
+    telemetrySendTest: 'Send test ping',
+    telemetryTestOk: 'Ping sent.',
+    telemetryTestSkipped: 'Ping skipped: {{reason}}',
+    telemetryEnvOverride: 'STJORNA_TELEMETRY=0 disables telemetry regardless of this setting.',
   },
 
   oidc: {

@@ -712,6 +712,18 @@ export const dict: RawDictionary = {
       "Restreindre les connexions des superutilisateurs à ces IP ou sous-réseaux CIDR. Laissez vide pour autoriser n'importe quelle IP.",
     saved: "Paramètres de l'instance enregistrés avec succès !",
     saveInstanceSettings: "Enregistrer les paramètres de l'instance",
+    telemetryTitle: "Statistiques d'utilisation anonymes",
+    telemetryDescription:
+      'Un ping quotidien avec la version, le commit, le type de déploiement et des compteurs agrégés (utilisateurs, tenants, produits, stockage). Aucun nom, URL ou donnée de catalogue.',
+    telemetryEnabled: "Envoyer des statistiques d'utilisation anonymes",
+    telemetryInstanceId: "ID d'instance",
+    telemetryLastPing: 'Dernier ping',
+    telemetryNever: 'Jamais',
+    telemetrySendTest: 'Envoyer un ping de test',
+    telemetryTestOk: 'Ping envoyé.',
+    telemetryTestSkipped: 'Ping ignoré : {{reason}}',
+    telemetryEnvOverride:
+      'STJORNA_TELEMETRY=0 désactive la télémétrie indépendamment de ce réglage.',
   },
 
   oidc: {
