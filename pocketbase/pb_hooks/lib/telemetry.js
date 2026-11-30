@@ -11,6 +11,12 @@
 //   env kill switch → opt-out flag → configured → recent-ping guard → id →
 //   payload → send. Only a successful send (HTTP 204) records telemetry_last_ping.
 //
+// The recent-ping guard compares `max(last successful ping, last attempt)`
+// against the interval, and every send stamps the in-memory "last attempt"
+// ($app.store) — so an unreachable endpoint is not retried by the every-minute
+// boot cron. There is no persisted backoff: the next retry is the daily forced
+// run, or the boot cron once the guard expires.
+//
 // Every DB / HTTP step is wrapped in try/catch; failures are logged, never
 // thrown to a handler or cron job.
 
@@ -19,6 +25,7 @@ var http = require(`${__hooks}/lib/http.js`);
 var DEFAULT_ENDPOINT = "https://stats.secanis.ch/i/zw8btpsm";
 var BOOT_GUARD_MS = 20 * 60 * 60 * 1000;
 var DEFAULT_INTERVAL_MS = 24 * 60 * 60 * 1000;
+var LAST_ATTEMPT_KEY = "stjorna_telemetry_last_attempt";
 
 function warn(err) {
     var msg = String((err && err.message) || err);
@@ -27,6 +34,24 @@ function warn(err) {
     } catch (_e) {
         console.log("[stjorna-telemetry] " + msg);
     }
+}
+
+// Epoch ms of the last send attempt, from the in-memory $app.store() (0 = never).
+// In-memory by design: an attempt stamp must not survive a restart and must not
+// touch the persisted instance_settings row.
+function lastAttempt() {
+    try {
+        var n = Number($app.store().get(LAST_ATTEMPT_KEY));
+        return isFinite(n) && n > 0 ? n : 0;
+    } catch (_e) {
+        return 0;
+    }
+}
+
+function markAttempt() {
+    try {
+        $app.store().set(LAST_ATTEMPT_KEY, Date.now());
+    } catch (_e) {}
 }
 
 // $os.getenv("STJORNA_TELEMETRY") in 0|false|no|off → disabled.
@@ -188,11 +213,17 @@ function runPing(app, opts) {
         if (!opts.force) {
             var interval = opts.minIntervalMs || DEFAULT_INTERVAL_MS;
             var last = http.toMs(http.getR(s, "telemetry_last_ping"));
-            if (last && Date.now() - last < interval) return { ok: true, skipped: "recent" };
+            var guard = Math.max(last, lastAttempt());
+            if (guard && Date.now() - guard < interval) return { ok: true, skipped: "recent" };
         }
         var id = instanceId(app);
         var body = payload(app, id);
         var result = sendPing(body);
+        markAttempt();
+        if (!result || !result.ok || result.statusCode !== 204) {
+            var why = result && result.ok ? "HTTP " + result.statusCode : ((result && result.error) || "request failed");
+            warn(new Error("ping failed: " + why));
+        }
         if (result && result.ok && result.statusCode === 204) {
             try {
                 // Re-fetch so the record reflects the id instanceId() just saved.

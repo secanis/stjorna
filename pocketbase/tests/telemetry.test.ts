@@ -153,6 +153,9 @@ describe('STJÓRNA telemetry: POST /api/stjorna/telemetry/ping', () => {
     });
     pbC = await launchPB(`stjorna-telemetry-C-${suffix}`, PORT_C, {
       STJORNA_TELEMETRY_ENDPOINT: endpoint,
+      // The image bakes STJORNA_COMMIT=local (Dockerfile ENV), so empty it to
+      // actually exercise the "unknown" build fallback this container asserts.
+      STJORNA_COMMIT: '',
     });
     await waitPastMinuteBoundary();
   }, 600_000);
@@ -296,6 +299,13 @@ describe('STJÓRNA telemetry: POST /api/stjorna/telemetry/ping', () => {
 
       const after = await pbA.collection('instance_settings').getOne(settingsId);
       expect(after.telemetry_last_ping).toBe(lastBefore);
+
+      // A non-forced ping right after a failure is throttled by the
+      // last-attempt guard (max of last successful ping and last attempt), so
+      // it skips with "recent" instead of re-sending against the dead endpoint.
+      const recent = await postPing(PORT_A, false, pbA.authStore.token);
+      expect(recent.status).toBe(200);
+      expect(recent.body).toMatchObject({ ok: true, skipped: 'recent' });
 
       await startMock();
       const up = await postPing(PORT_A, true, pbA.authStore.token);

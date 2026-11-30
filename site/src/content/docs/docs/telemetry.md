@@ -11,14 +11,17 @@ This page lists the exact payload, the schedule, and every way to disable it.
 
 - **Daily:** one ping per day at **04:17 UTC**.
 - **Boot:** a check runs every minute and pings only when the last successful ping is older than
-  **20 hours**. A freshly deployed or upgraded instance therefore pings shortly after it starts and
+  **20 hours**. An instance that is already configured therefore pings shortly after it starts and
   then stays quiet until the next daily run.
 
 An instance only pings once it is **configured**: setup has been completed or at least one tenant
-exists. A newly started, unconfigured instance sends nothing.
+exists. A freshly deployed, unconfigured instance sends nothing until setup completes or a tenant
+exists.
 
 A ping counts as successful only after the endpoint answers `HTTP 204`; only then is the timestamp
-recorded. Failed requests are logged on the instance and retried on the next scheduled run.
+(the last-successful-ping time) updated. A failed request is logged on the instance and retried on
+the next scheduled check — the daily run, or the boot check once the 20-hour guard expires — never
+once a minute.
 
 ## Where it goes
 
@@ -55,7 +58,7 @@ The request body is exactly these eight keys:
 
 | Field | Meaning |
 |---|---|
-| `instance_id` | Random 32-character hex string, generated once, stored in `instance_settings` and reused for the lifetime of the instance. Shown in **Settings → General**. |
+| `instance_id` | Random 32-character hex string, generated once, stored in `instance_settings` and reused for the lifetime of the instance. Generated on the first ping; until then the **Settings → General** card shows an empty placeholder. |
 | `version` | The instance's `STJORNA_VERSION`. |
 | `build` | The first 7 characters of `STJORNA_COMMIT`. |
 | `deployment` | `helm`, `docker` or `bare` (see [`STJORNA_DEPLOYMENT`](/docs/configuration/#environment-variables)). |
@@ -78,9 +81,9 @@ Any one of these disables telemetry:
 
 - **Setup wizard:** uncheck *Send anonymous usage statistics* before finishing setup. The checkbox
   is checked by default.
-- **Settings → General:** toggle *Send anonymous usage statistics* off. A disabled instance sends
-  nothing, regardless of the schedule. The same card shows the instance ID, the last ping time and a
-  *Send test ping* button.
+- **Settings → General** (`/settings/general`): toggle *Send anonymous usage statistics* off. A
+  disabled instance sends nothing, regardless of the schedule. The same card shows the instance ID,
+  the last ping time and a *Send test ping* button.
 - **Environment:** set `STJORNA_TELEMETRY=0`. This overrides the UI toggle and is the option to use
   in automation, containers and secrets-free deployments. Accepted off values: `0`, `false`, `no`,
   `off`.
@@ -103,6 +106,7 @@ To have stored telemetry removed from RÝNI, open an issue on
 
 ## RÝNI configuration (operator note)
 
-The RÝNI site **Stjorna** must declare `tenants` and `products` as **number** extras so the
-dashboard can chart them. This is a one-time setting on the RÝNI side, not something the STJÓRNA
-instance controls.
+The RÝNI site **Stjorna** must declare all four extra fields — `build` (string), `storageGb`
+(number), `tenants` (number) and `products` (number) — so RÝNI stores them; the dashboard can chart
+the numeric ones. This is a one-time setting on the RÝNI side, not something the STJÓRNA instance
+controls.
