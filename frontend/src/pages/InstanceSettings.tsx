@@ -336,7 +336,7 @@ export default function InstanceSettings() {
             <button
               type="button"
               onClick={handleTelemetryTest}
-              disabled={telemetryTesting() || !telemetryLoaded()}
+              disabled={telemetryTesting() || !telemetryLoaded() || !telemetryEnabled()}
               class="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-900 dark:text-white font-medium py-2 px-4 rounded disabled:opacity-50 flex items-center gap-2"
             >
               <Send size={16} />

@@ -99,18 +99,20 @@ function ensureSettings(app, create) {
 }
 
 // Stable per-instance 32-hex identifier; generated once and persisted.
+// Returns null when the id cannot be created or persisted, so a failed save
+// never mints an ephemeral id (which RÝNI would count as a fresh instance).
 function instanceId(app) {
     var s = ensureSettings(app, true);
-    var existing = s ? http.getR(s, "telemetry_instance_id") : null;
+    if (!s) return null;
+    var existing = http.getR(s, "telemetry_instance_id");
     if (existing) return String(existing);
     var fresh = $security.randomStringWithAlphabet(32, "0123456789abcdef");
-    if (s) {
-        try {
-            s.set("telemetry_instance_id", fresh);
-            app.save(s);
-        } catch (err) {
-            warn(new Error("instanceId save failed: " + String((err && err.message) || err)));
-        }
+    try {
+        s.set("telemetry_instance_id", fresh);
+        app.save(s);
+    } catch (err) {
+        warn(new Error("instanceId save failed: " + String((err && err.message) || err)));
+        return null;
     }
     return fresh;
 }
@@ -196,7 +198,7 @@ function sendPing(body) {
             headers: { "Content-Type": "application/json" },
             timeout: 5,
         });
-        return { ok: true, statusCode: res.statusCode };
+        return { ok: res.statusCode === 204, statusCode: res.statusCode };
     } catch (err) {
         return { ok: false, error: String((err && err.message) || err) };
     }
@@ -217,11 +219,12 @@ function runPing(app, opts) {
             if (guard && Date.now() - guard < interval) return { ok: true, skipped: "recent" };
         }
         var id = instanceId(app);
+        if (!id) return { ok: false, error: "could not persist instance id" };
         var body = payload(app, id);
         var result = sendPing(body);
         markAttempt();
         if (!result || !result.ok || result.statusCode !== 204) {
-            var why = result && result.ok ? "HTTP " + result.statusCode : ((result && result.error) || "request failed");
+            var why = result && result.statusCode ? "HTTP " + result.statusCode : ((result && result.error) || "request failed");
             warn(new Error("ping failed: " + why));
         }
         if (result && result.ok && result.statusCode === 204) {

@@ -32,6 +32,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // --- mock telemetry endpoint -------------------------------------------------
 let mock: http.Server | null = null;
 let mockPort = 0;
+// Response status the mock answers with; flip to exercise non-204 paths.
+let mockStatus = 204;
 const received: any[] = [];
 
 function startMock(): Promise<void> {
@@ -46,7 +48,7 @@ function startMock(): Promise<void> {
         } catch {
           received.push({});
         }
-        res.writeHead(204);
+        res.writeHead(mockStatus);
         res.end();
       });
     });
@@ -240,6 +242,27 @@ describe('STJÓRNA telemetry: POST /api/stjorna/telemetry/ping', () => {
       expect(r.body.statusCode).toBe(204);
       expect(received.length).toBe(2);
       expect(received[1]).toEqual({ ...received[0], activeUsers: 1, storageGb: 1.5, products: 1 });
+    });
+
+    it('forced ping against a 500 endpoint reports ok:false and does not advance last_ping', async () => {
+      const list = await pbA.collection('instance_settings').getList(1, 1);
+      const settingsId = list.items[0].id;
+      const before = await pbA.collection('instance_settings').getOne(settingsId);
+      const lastBefore = before.telemetry_last_ping;
+
+      mockStatus = 500;
+      let r;
+      try {
+        r = await postPing(PORT_A, true, pbA.authStore.token);
+      } finally {
+        mockStatus = 204;
+      }
+
+      expect(r!.status).toBe(200);
+      expect(r!.body).toMatchObject({ ok: false, statusCode: 500 });
+
+      const after = await pbA.collection('instance_settings').getOne(settingsId);
+      expect(after.telemetry_last_ping).toBe(lastBefore);
     });
 
     it('non-forced ping right after success is skipped (recent), no network', async () => {
