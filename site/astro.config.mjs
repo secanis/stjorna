@@ -68,6 +68,7 @@ export default defineConfig({
             { slug: 'docs/embedding-media', label: 'Embedding media' },
             { slug: 'docs/oidc', label: 'OIDC / SSO' },
             { slug: 'docs/storage', label: 'Storage' },
+            { slug: 'docs/telemetry', label: 'Telemetry' },
           ],
         },
         {
