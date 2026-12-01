@@ -5,6 +5,35 @@ entries:
       artifacthub.io/category: web-applications
       artifacthub.io/license: AGPL-3.0-or-later
     apiVersion: v2
+    appVersion: v3.3.2
+    created: "2026-12-01T23:54:13.111076069Z"
+    dependencies:
+    - condition: garage.enabled
+      name: garage
+      repository: file://../garage
+      version: 0.7.3
+    description: STJÓRNA — multi-tenant product management (PocketBase + SolidJS frontend)
+    digest: e52e6cd96a12dd73eb540fd64c8cc359ddcfa8f12ab72082f41bd343b750fe91
+    home: https://github.com/secanis/stjorna
+    icon: https://raw.githubusercontent.com/secanis/stjorna/main/site/public/logo.png
+    keywords:
+    - pocketbase
+    - cms
+    - product-management
+    - multi-tenant
+    kubeVersion: '>=1.20.0-0'
+    maintainers:
+    - email: support@secanis.ch
+      name: secanis
+    name: stjorna
+    type: application
+    urls:
+    - https://github.com/secanis/stjorna/releases/download/v3.3.2/stjorna-3.3.2.tgz
+    version: 3.3.2
+  - annotations:
+      artifacthub.io/category: web-applications
+      artifacthub.io/license: AGPL-3.0-or-later
+    apiVersion: v2
     appVersion: v3.3.1
     created: "2026-12-01T20:52:02.095908785Z"
     dependencies:
@@ -649,4 +678,4 @@ entries:
     urls:
     - https://github.com/secanis/stjorna/releases/download/stjorna-3.0.0-rc1/stjorna-3.0.0-rc1.tgz
     version: 3.0.0-rc1
-generated: "2026-12-01T20:52:02.093632652Z"
+generated: "2026-12-01T23:54:13.109442823Z"
