@@ -56,6 +56,7 @@ describe('STJÓRNA stats — per-tenant aggregation', () => {
     expect(body.storage.avg_media_bytes).toBe(0);
     expect(body.storage.largest_media).toBeNull();
     expect(body.storage.by_mime_type).toEqual([]);
+    expect(body.labels).toEqual({ total: 0, top: [] });
     expect(body.activity_30d).toEqual({
       products_created: 0,
       products_updated: 0,
@@ -79,10 +80,10 @@ describe('STJÓRNA stats — per-tenant aggregation', () => {
 
     // Sizes: 1000 + 2000 + 5000 + 3000 = 11000 bytes total.
     // Largest: image/png at 5000 bytes.
-    await pb.collection('media').create(createMediaFixture(tenant.id, { mime_type: 'image/jpeg', size: 1000 }));
-    await pb.collection('media').create(createMediaFixture(tenant.id, { mime_type: 'image/jpeg', size: 2000 }));
-    await pb.collection('media').create(createMediaFixture(tenant.id, { mime_type: 'image/png', size: 5000 }));
-    await pb.collection('media').create(createMediaFixture(tenant.id, { mime_type: 'video/mp4', size: 3000 }));
+    await pb.collection('media').create(createMediaFixture(tenant.id, { mime_type: 'image/jpeg', size: 1000, labels: ['hero', 'blue'] }));
+    await pb.collection('media').create(createMediaFixture(tenant.id, { mime_type: 'image/jpeg', size: 2000, labels: ['hero'] }));
+    await pb.collection('media').create(createMediaFixture(tenant.id, { mime_type: 'image/png', size: 5000, labels: ['logo'] }));
+    await pb.collection('media').create(createMediaFixture(tenant.id, { mime_type: 'video/mp4', size: 3000, labels: ['hero', 'blue'] }));
 
     // Two tenant users (one admin, one viewer). STJÓRN A's users table
     // is PB's built-in auth collection (no `tenant` field); tenant
@@ -139,6 +140,14 @@ describe('STJÓRNA stats — per-tenant aggregation', () => {
     expect(body.activity_30d.products_created).toBe(3);
     expect(body.activity_30d.categories_created).toBe(2);
     expect(body.activity_30d.media_uploaded).toBe(4);
+
+    // Label vocabulary: hero×3, blue×2, logo×1, sorted by count then label.
+    expect(body.labels.total).toBe(3);
+    expect(body.labels.top).toEqual([
+      { label: 'hero', count: 3 },
+      { label: 'blue', count: 2 },
+      { label: 'logo', count: 1 },
+    ]);
   });
 
   it('tenant user can fetch their own tenant stats without ?tenant=', async () => {

@@ -4,11 +4,14 @@ import { ClientResponseError } from 'pocketbase';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
 import { sidebarStore } from '~/stores/sidebar';
+import { tenantStore } from '~/stores/tenant';
 import { slugify } from '~/utils/slug';
+import { collectLabels, labelMatches } from '~/utils/labels';
 import { getMediaFileUrl, isAwaitingFileToken } from '~/utils/mediaUrl';
 import { errorMessage } from '~/utils/errors';
 import MediaThumb from '~/components/media/MediaThumb';
 import ActiveBadge from '~/components/ui/ActiveBadge';
+import Combobox from '~/components/ui/Combobox';
 import type { Media } from '~/types';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 import { i18nStore } from '~/i18n';
@@ -17,6 +20,14 @@ async function fetchMedia() {
   const tenant = getCurrentTenant();
   const filter = tenantFilter(tenant);
   return await pb.collection('media').getList<Media>(1, 200, { filter, sort: '-created' });
+}
+
+async function fetchLabelOptions(): Promise<string[]> {
+  const records = await pb.collection('media').getFullList<Media>({
+    fields: 'labels',
+    filter: tenantFilter(),
+  });
+  return collectLabels(records);
 }
 
 export default function CategoryEdit() {
@@ -41,6 +52,15 @@ export default function CategoryEdit() {
   const [success, setSuccess] = createSignal(false);
 
   const [media] = createResource(fetchMedia);
+  const [filterLabel, setFilterLabel] = createSignal('');
+  const [labelOptions] = createResource(
+    () => tenantStore.version,
+    fetchLabelOptions,
+  );
+  const pickerMedia = () =>
+    (media()?.items || []).filter(
+      (m) => !filterLabel() || labelMatches(m.labels, filterLabel()),
+    );
 
   onMount(async () => {
     if (!authStore.isAuthenticated()) {
@@ -370,6 +390,18 @@ export default function CategoryEdit() {
             </Show>
 
             <Show when={!media.loading && (media()?.items?.length || 0) > 0}>
+              <div class="mb-2 w-64">
+                <label for="cat-media-label-filter" class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{i18nStore.t('media.filterByLabel')}</label>
+                <Combobox
+                  id="cat-media-label-filter"
+                  testId="cat-media-label-filter"
+                  value={filterLabel()}
+                  onChange={setFilterLabel}
+                  options={(labelOptions() || []).map((label) => ({ value: label, label }))}
+                  placeholder={i18nStore.t('media.allLabels')}
+                  clearLabel={i18nStore.t('media.allLabels')}
+                />
+              </div>
               <div
                 data-testid="cat-media-picker"
                 class="border border-gray-200 dark:border-gray-700 rounded bg-white/80 dark:bg-gray-900/40 max-h-96 overflow-y-auto p-2"
@@ -378,7 +410,7 @@ export default function CategoryEdit() {
                   {i18nStore.t('categories.pickOne')}
                 </p>
                 <div class="grid grid-cols-6 gap-2">
-                <For each={media()?.items || []}>
+                <For each={pickerMedia()}>
                   {(m) => (
                     <Show when={m.file}>
                       <button

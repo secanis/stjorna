@@ -4,6 +4,7 @@
 // see that file for the auth model.
 
 var http = require(`${__hooks}/lib/http.js`);
+var mediaLabels = require(`${__hooks}/lib/media_labels.js`);
 var getR = http.getR;
 var toMs = http.toMs;
 
@@ -112,6 +113,7 @@ function statsHandler(e) {
     var mediaBytes = 0;
     var largest = null;
     var mimeMap = {};
+    var labelMap = {};
     for (var mi = 0; mi < mediaRows.length; mi++) {
         var mr = mediaRows[mi];
         var sz = Number(getR(mr, "size") || 0) || 0;
@@ -129,7 +131,31 @@ function statsHandler(e) {
                 mime_type: mime,
             };
         }
+
+        // Label vocabulary for this tenant. Invalid legacy rows are ignored
+        // rather than failing the whole snapshot.
+        var labels = [];
+        try {
+            labels = mediaLabels.parseLabels(getR(mr, "labels"));
+        } catch (_el) {
+            labels = [];
+        }
+        for (var li = 0; li < labels.length; li++) {
+            if (typeof labels[li] !== "string" || !labels[li]) continue;
+            var lkey = labels[li].toLowerCase();
+            if (!labelMap[lkey]) labelMap[lkey] = { label: labels[li], count: 0 };
+            labelMap[lkey].count += 1;
+        }
     }
+    var labelTop = [];
+    for (var lk in labelMap) {
+        if (Object.prototype.hasOwnProperty.call(labelMap, lk)) labelTop.push(labelMap[lk]);
+    }
+    labelTop.sort(function (a, b) {
+        if (b.count !== a.count) return b.count - a.count;
+        return a.label.toLowerCase() < b.label.toLowerCase() ? -1 : 1;
+    });
+    labelTop = labelTop.slice(0, 5);
     var byMime = [];
     for (var mk in mimeMap) {
         if (Object.prototype.hasOwnProperty.call(mimeMap, mk)) {
@@ -188,6 +214,10 @@ function statsHandler(e) {
                 products_updated: prodUpdated,
                 media_uploaded: countRecent(mediaRows),
                 categories_created: countRecent(cats),
+            },
+            labels: {
+                total: Object.keys(labelMap).length,
+                top: labelTop,
             },
             generated_at: new Date().toISOString(),
         },

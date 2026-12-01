@@ -7,6 +7,7 @@ import { authStore } from '~/stores/auth';
 import { fetchTenantStats, type StatsSnapshot, StatsFormatting } from '~/services/stats';
 import { pb } from '~/services/pocketbase';
 import { i18nStore } from '~/i18n';
+import LabelsSection from '~/components/stats/LabelsSection';
 
 export default function TenantStats() {
     const navigate = useNavigate();
@@ -126,6 +127,8 @@ function SnapshotView(props: { s: StatsSnapshot; fmt: (n: number) => string; fri
                     <CountCard icon={Users} label={i18nStore.t('common.users')} value={s().counts.users} colorClass="text-orange-600 dark:text-orange-400" />
                 </div>
             </section>
+
+            <LabelsSection total={s().labels.total} top={s().labels.top} />
 
             {/* Storage */}
             <section>

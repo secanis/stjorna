@@ -3,7 +3,9 @@ import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
 import { sidebarStore } from '~/stores/sidebar';
+import { tenantStore } from '~/stores/tenant';
 import { slugify } from '~/utils/slug';
+import { collectLabels, labelMatches } from '~/utils/labels';
 import MediaThumb from '~/components/media/MediaThumb';
 import Combobox from '~/components/ui/Combobox';
 import ActiveBadge from '~/components/ui/ActiveBadge';
@@ -23,6 +25,14 @@ async function fetchMedia() {
   const tenant = getCurrentTenant();
   const filter = tenantFilter(tenant);
   return await pb.collection('media').getList<Media>(1, 200, { filter, sort: '-created' });
+}
+
+async function fetchLabelOptions(): Promise<string[]> {
+  const records = await pb.collection('media').getFullList<Media>({
+    fields: 'labels',
+    filter: tenantFilter(),
+  });
+  return collectLabels(records);
 }
 
 export default function ProductEdit() {
@@ -57,6 +67,15 @@ export default function ProductEdit() {
 
   const [categories] = createResource(fetchCategories);
   const [media] = createResource(fetchMedia);
+  const [filterLabel, setFilterLabel] = createSignal('');
+  const [labelOptions] = createResource(
+    () => tenantStore.version,
+    fetchLabelOptions,
+  );
+  const pickerMedia = () =>
+    (media()?.items || []).filter(
+      (m) => !filterLabel() || labelMatches(m.labels, filterLabel()),
+    );
 
   let dragSourceIndex: number | null = null;
 
@@ -454,12 +473,24 @@ export default function ProductEdit() {
                     </div>
                   }
                 >
+                  <div class="mb-2 w-64">
+                    <label for="prod-media-label-filter" class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{i18nStore.t('media.filterByLabel')}</label>
+                    <Combobox
+                      id="prod-media-label-filter"
+                      testId="prod-media-label-filter"
+                      value={filterLabel()}
+                      onChange={setFilterLabel}
+                      options={(labelOptions() || []).map((label) => ({ value: label, label }))}
+                      placeholder={i18nStore.t('media.allLabels')}
+                      clearLabel={i18nStore.t('media.allLabels')}
+                    />
+                  </div>
                   <div
                     data-testid="prod-media-picker"
                     class="border border-gray-200 dark:border-gray-700 rounded bg-white/80 dark:bg-gray-900/40 max-h-96 overflow-y-auto p-2"
                   >
                     <div class="grid grid-cols-6 gap-2">
-                    <For each={media()?.items || []}>
+                    <For each={pickerMedia()}>
                       {(m) => (
                         <Show when={m.file}>
                           <button

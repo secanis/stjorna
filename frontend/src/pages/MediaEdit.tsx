@@ -1,20 +1,31 @@
-import { createSignal, Show, For, onMount, onCleanup } from 'solid-js';
+import { createSignal, createResource, Show, For, onMount, onCleanup } from 'solid-js';
 import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { ClientResponseError } from 'pocketbase';
-import { pb, getCurrentTenant } from '~/services/pocketbase';
+import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
 import { getConfiguredPbUrl } from '~/services/config';
 import { authStore } from '~/stores/auth';
 import { sidebarStore } from '~/stores/sidebar';
+import { tenantStore } from '~/stores/tenant';
 import { getMediaFileUrl } from '~/utils/mediaUrl';
 import { errorMessage } from '~/utils/errors';
+import { collectLabels, normalizeLabels } from '~/utils/labels';
 import { Upload, X, AlertTriangle, Copy, Check, Scissors, Trash2, ExternalLink } from 'lucide-solid';
 import { ImageCropperModal } from '~/components/media';
+import LabelInput from '~/components/ui/LabelInput';
 import type { Media, Product, Category } from '~/types';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 import { confirmDialog } from '~/components/ui/ConfirmDialog';
 import { i18nStore } from '~/i18n';
 
 const MAX_FILE_BYTES = 524288000; // 500 MiB — matches pocketbase/setup.ts media.file.maxSize
+
+async function fetchLabelSuggestions(): Promise<string[]> {
+  const records = await pb.collection('media').getFullList<Media>({
+    fields: 'labels',
+    filter: tenantFilter(),
+  });
+  return collectLabels(records);
+}
 
 export default function MediaEdit() {
   const navigate = useNavigate();
@@ -30,7 +41,13 @@ export default function MediaEdit() {
     mime_type: '',
     size: 0,
     public: false,
+    labels: [] as string[],
   });
+
+  const [suggestions] = createResource(
+    () => tenantStore.version,
+    fetchLabelSuggestions,
+  );
 
   const [pendingFile, setPendingFile] = createSignal<File | null>(null);
   const [previewUrl, setPreviewUrl] = createSignal<string | null>(null);
@@ -172,6 +189,7 @@ export default function MediaEdit() {
       mime_type: record.mime_type || '',
       size: record.size || 0,
       public: !!record.public,
+      labels: normalizeLabels(record.labels),
     });
     fetchUsage(record.id);
   };
@@ -252,8 +270,9 @@ export default function MediaEdit() {
         form.append('mime_type', formData().mime_type || pendingFile()!.type);
         form.append('size', String(formData().size || pendingFile()!.size));
         form.append('tenant', tenant);
+        form.append('labels', JSON.stringify(formData().labels));
 
-        const created = await pb.collection('media').create(form);
+        const created = await pb.collection('media').create<Media>(form);
         sidebarStore.bump();
         // Stay in the editor on the new record; no bounce to the list.
         navigate(`/media/${created.id}`, { replace: true, state: { saved: true } });
@@ -265,6 +284,7 @@ export default function MediaEdit() {
         original_name: formData().original_name,
         tenant,
         public: formData().public,
+        labels: formData().labels,
       };
 
       if (pendingFile()) {
@@ -272,7 +292,7 @@ export default function MediaEdit() {
         form.append('file', pendingFile()!);
         Object.entries(updateData).forEach(([key, value]) => {
           if (value !== null && value !== undefined) {
-            form.append(key, String(value));
+            form.append(key, key === 'labels' ? JSON.stringify(value) : String(value));
           }
         });
         const updated = await pb.collection('media').update<Media>(params.id!, form);
@@ -478,6 +498,20 @@ export default function MediaEdit() {
 
           <div class="bg-white dark:bg-gray-800 rounded-lg p-6 space-y-4">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">{i18nStore.t('media.details')}</h2>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" for="media-labels">
+                {i18nStore.t('media.labels')}
+              </label>
+              <LabelInput
+                id="media-labels"
+                testId="media-labels"
+                labels={formData().labels}
+                suggestions={suggestions() || []}
+                onChange={(labels) => setFormData(d => ({ ...d, labels }))}
+              />
+              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{i18nStore.t('media.labelsHint')}</p>
+            </div>
 
             <div class="grid grid-cols-2 gap-4">
               <div>

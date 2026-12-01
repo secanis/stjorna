@@ -1,4 +1,4 @@
-import { createSignal, createResource, createMemo, Show, onMount } from 'solid-js';
+import { createSignal, createResource, createMemo, Show, For, onMount } from 'solid-js';
 import { A, useNavigate } from '@solidjs/router';
 import { FileText, Video, Globe } from 'lucide-solid';
 import Table, { Column } from '~/components/ui/Table';
@@ -8,6 +8,7 @@ import { authStore } from '~/stores/auth';
 import { sidebarStore } from '~/stores/sidebar';
 import { tenantStore } from '~/stores/tenant';
 import { getMediaFileUrl, isAwaitingFileToken } from '~/utils/mediaUrl';
+import { collectLabels, labelFilterNeedle, normalizeLabels } from '~/utils/labels';
 import { ENTITY_TYPE_BUTTON_CLASSES } from '~/styles/colors';
 import Combobox from '~/components/ui/Combobox';
 import type { Media } from '~/types';
@@ -16,18 +17,27 @@ import { errorMessage } from '~/utils/errors';
 
 const PER_PAGE = 50;
 
-async function fetchMedia(src: { page: number; sortKey: string; sortDir: 'asc' | 'desc'; filterType: string; search: string }) {
+async function fetchMedia(src: { page: number; sortKey: string; sortDir: 'asc' | 'desc'; filterType: string; search: string; label: string }) {
   const parts: string[] = [];
   const tf = tenantFilter();
   if (tf) parts.push(tf);
   if (src.filterType === 'image') parts.push(`mime_type ?~ "image/"`);
   if (src.filterType === 'video') parts.push(`mime_type ?~ "video/"`);
+  if (src.label) parts.push(pb.filter('labels ~ {:needle}', { needle: labelFilterNeedle(src.label) }));
   const q = src.search.trim();
-  if (q) parts.push(pb.filter('(filename ?~ {:q} || original_name ?~ {:q})', { q }));
+  if (q) parts.push(pb.filter('(filename ?~ {:q} || original_name ?~ {:q} || labels ~ {:q})', { q }));
   return await pb.collection('media').getList<Media>(src.page, PER_PAGE, {
     filter: parts.join(' && '),
     sort: toSortExpr(src.sortKey, src.sortDir, 'id'),
   });
+}
+
+async function fetchLabelOptions(): Promise<string[]> {
+  const records = await pb.collection('media').getFullList<Media>({
+    fields: 'labels',
+    filter: tenantFilter(),
+  });
+  return collectLabels(records);
 }
 
 export default function MediaList() {
@@ -51,7 +61,13 @@ export default function MediaList() {
   const [sortKey, setSortKey] = createSignal('created');
   const [sortDir, setSortDir] = createSignal<'asc' | 'desc'>('desc');
   const [filterType, setFilterType] = createSignal('');
+  const [filterLabel, setFilterLabel] = createSignal('');
   const [search, setSearch] = createSignal('');
+
+  const [labelOptions] = createResource(
+    () => [tenantStore.version, sidebarStore.version] as const,
+    fetchLabelOptions,
+  );
 
   // tenantStore.version inside the source accessor makes the resource
   // re-fire whenever the active tenant changes — without this, the
@@ -59,7 +75,7 @@ export default function MediaList() {
   // trigger a refetch and the page would still show the previous
   // tenant's records after the user switched tenant via the header.
   const [data, { refetch }] = createResource(
-    () => ({ page: page(), sortKey: sortKey(), sortDir: sortDir(), filterType: filterType(), search: search(), tenantVersion: tenantStore.version }),
+    () => ({ page: page(), sortKey: sortKey(), sortDir: sortDir(), filterType: filterType(), search: search(), label: filterLabel(), tenantVersion: tenantStore.version }),
     fetchMedia
   );
 
@@ -121,6 +137,26 @@ export default function MediaList() {
       },
     },
     { key: 'filename', label: i18nStore.t('media.filename'), sortable: true },
+    {
+      key: 'labels',
+      label: i18nStore.t('media.labels'),
+      render: (_, row) => {
+        const labels = normalizeLabels((row as unknown as Media).labels);
+        return (
+          <div class="flex flex-wrap gap-1">
+            <Show when={labels.length > 0} fallback={<span class="text-gray-500 dark:text-gray-400">-</span>}>
+              <For each={labels}>
+                {(label) => (
+                  <span class="inline-flex max-w-[140px] truncate bg-blue-600/15 text-blue-700 dark:text-blue-300 text-[11px] px-1.5 py-0.5 rounded-full">
+                    {label}
+                  </span>
+                )}
+              </For>
+            </Show>
+          </div>
+        );
+      },
+    },
     { key: 'mime_type', label: i18nStore.t('common.type') },
     {
       key: 'size',
@@ -196,6 +232,18 @@ export default function MediaList() {
             ]}
             placeholder={i18nStore.t('common.allTypes')}
             clearLabel={i18nStore.t('common.allTypes')}
+          />
+        </div>
+        <div class="w-56">
+          <label for="media-label-filter" class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{i18nStore.t('media.filterByLabel')}</label>
+          <Combobox
+            id="media-label-filter"
+            testId="media-label-filter"
+            value={filterLabel()}
+            onChange={(v) => { setFilterLabel(v); setPage(1); }}
+            options={(labelOptions() || []).map((label) => ({ value: label, label }))}
+            placeholder={i18nStore.t('media.allLabels')}
+            clearLabel={i18nStore.t('media.allLabels')}
           />
         </div>
       </div>

@@ -46,6 +46,7 @@ export interface Media {
   height: number;
   createdUser: string;
   public: boolean;
+  labels: string[] | null;
   created: string;
   updated: string;
 }

@@ -17,6 +17,8 @@ quick "what changed" view.
 **Statistics** opens a snapshot for the selected tenant:
 
 - Record counts: products, categories, media, users.
+- Labels: the number of distinct labels in use and the five most-used labels, with how many media
+  records carry each one.
 - Storage: total bytes, average file size, the largest file and a per-file-type breakdown.
 - Activity in the last 30 days: products created/updated, media uploaded, categories created.
 
