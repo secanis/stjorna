@@ -371,6 +371,9 @@ export const dict: RawDictionary = {
     confirmTenantAdminPassword: "Confirmer le mot de passe de l'administrateur du client",
     linking: 'Liaison...',
     completeSetup: 'Terminer la configuration',
+    telemetryLabel: "Envoyer des statistiques d'utilisation anonymes",
+    telemetryHint:
+      'Version, commit et type de déploiement. Aucun nom, URL, donnée de tenant ou de catalogue.',
     doneTitle: 'Configuration terminée !',
     s3Active: 'Stockage S3 actif',
     s3ActiveDesc: 'Les nouveaux imports seront stockés dans le bucket {{bucket}}.',
@@ -712,6 +715,20 @@ export const dict: RawDictionary = {
       "Restreindre les connexions des superutilisateurs à ces IP ou sous-réseaux CIDR. Laissez vide pour autoriser n'importe quelle IP.",
     saved: "Paramètres de l'instance enregistrés avec succès !",
     saveInstanceSettings: "Enregistrer les paramètres de l'instance",
+    telemetryTitle: "Statistiques d'utilisation anonymes",
+    telemetryDescription:
+      'Un ping quotidien avec la version, le commit et le type de déploiement. Aucun nom, URL, donnée de tenant ou de catalogue.',
+    telemetryEnabled: "Envoyer des statistiques d'utilisation anonymes",
+    telemetryInstanceId: "ID d'instance",
+    telemetryLastPing: 'Dernier ping',
+    telemetryNever: 'Jamais',
+    telemetryRotate: "Renouveler l'ID d'instance",
+    telemetryRotateConfirm:
+      "Renouveler l'ID d'instance ? Cela réactive la télémétrie et envoie un ping sous la nouvelle identité. RÝNI considérera cette instance comme nouvelle ; l'ancienne ID reste dans les statistiques existantes. Action irréversible.",
+    telemetryRotated: "ID d'instance renouvelée.",
+    telemetryEnvOverride:
+      'STJORNA_TELEMETRY=0 désactive la télémétrie indépendamment de ce réglage.',
+    telemetryFailedToLoad: 'Impossible de charger les paramètres de télémétrie.',
   },
 
   oidc: {

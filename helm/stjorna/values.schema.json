@@ -259,6 +259,23 @@
           "description": "DEV ONLY: log generated superuser OTP codes to stdout. Enabling this means OTP mails are never sent, even with SMTP configured.",
           "enum": ["", "1", "true", "yes"]
         },
+        "telemetry": {
+          "type": "object",
+          "description": "Anonymous instance telemetry (RÝNI). Sends one daily ping with the instance id, version, commit, deployment, aggregate counts and media storage; no names, URLs or catalogue data.",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Send the daily telemetry ping. false sets STJORNA_TELEMETRY=0."
+            }
+          },
+          "required": ["enabled"]
+        },
+        "deployment": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Deployment kind reported in the telemetry ping."
+        },
         "podSecurityContext": {
           "type": "object",
           "description": "Pod-level securityContext (passed through to Kubernetes).",
@@ -284,6 +301,8 @@
         "superuser",
         "setupToken",
         "logOtp",
+        "telemetry",
+        "deployment",
         "podSecurityContext",
         "containerSecurityContext"
       ]

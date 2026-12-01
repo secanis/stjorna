@@ -359,6 +359,8 @@ Two conveniences come with it:
 | `pocketbase.superuserIps` | `""` | `PB_SUPERUSER_IPS`: space-separated IPs/CIDRs allowed to log in as superuser, applied on every start. Empty = unrestricted. Behind an ingress PB sees the proxy's IP unless PB's trusted-proxy settings are configured. |
 | `pocketbase.automigrate` | `false` | `PB_AUTOMIGRATE`. Shipped migrations are always applied; this only controls generating migration files from dashboard schema edits, which cannot be written on the read-only root filesystem. |
 | `pocketbase.service.port` | `8090` | Service port only. The container always listens on 8090 (port name `http`), so changing this no longer breaks the probes. |
+| `pocketbase.telemetry.enabled` | `true` | Send anonymous instance telemetry to RÝNI. `false` sets `STJORNA_TELEMETRY=0`. |
+| `pocketbase.deployment` | `helm` | Value reported as the deployment kind in the telemetry ping. |
 | `frontend.podSecurityContext` | uid/gid 101, `runAsNonRoot`, seccomp `RuntimeDefault` | Pod-level security context for nginx-unprivileged. |
 | `frontend.containerSecurityContext` | same hardening as PocketBase | Writable emptyDirs: `/tmp` (nginx pid + temp files, runtime `config.js` in `/tmp/stjorna`), `/var/cache/nginx`. |
 | `networkPolicy.enabled` | `true` | Creates NetworkPolicies: PocketBase accepts traffic on 8090 only from the frontend pods (and the `helm test` pod); the frontend accepts traffic on its port from anywhere. Egress is unrestricted. Needs a CNI that enforces NetworkPolicies (Calico, Cilium, ...); otherwise inert. |

@@ -51,6 +51,10 @@ export default function Setup() {
   // superuser password for a tenant-level account was a T-04 finding.
   const [userPassword, setUserPassword] = createSignal('');
   const [userPasswordConfirm, setUserPasswordConfirm] = createSignal('');
+  // Opt-in for anonymous usage statistics. Checked by default; the link
+  // step writes `telemetry_disabled: !telemetryEnabled()` to
+  // instance_settings alongside `setup_done: true`.
+  const [telemetryEnabled, setTelemetryEnabled] = createSignal(true);
   const [error, setError] = createSignal('');
   const [loading, setLoading] = createSignal(false);
 
@@ -467,10 +471,12 @@ export default function Setup() {
       if (existingSettings && existingSettings.items.length > 0) {
         await setupPb.collection('instance_settings').update(existingSettings.items[0].id, {
           setup_done: true,
+          telemetry_disabled: !telemetryEnabled(),
         });
       } else {
         await setupPb.collection('instance_settings').create({
           setup_done: true,
+          telemetry_disabled: !telemetryEnabled(),
         });
       }
 
@@ -842,6 +848,19 @@ export default function Setup() {
                 class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded px-3 py-2 text-gray-900 dark:text-white focus:outline-none focus:border-blue-500"
               />
             </div>
+            <label class="flex items-start gap-3 p-3 bg-gray-50 dark:bg-gray-700 rounded cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600">
+              <input
+                id="telemetry-enabled"
+                type="checkbox"
+                checked={telemetryEnabled()}
+                onChange={(e) => setTelemetryEnabled(e.currentTarget.checked)}
+                class="mt-1"
+              />
+              <div class="flex-1">
+                <div class="text-gray-900 dark:text-white font-medium text-sm">{i18nStore.t('setup.telemetryLabel')}</div>
+                <div class="text-gray-500 dark:text-gray-400 text-xs mt-1">{i18nStore.t('setup.telemetryHint')}</div>
+              </div>
+            </label>
             <button
               type="submit"
               disabled={loading()}

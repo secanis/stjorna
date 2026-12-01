@@ -17,6 +17,11 @@ PocketBase admin GUI (for storage, OIDC, SMTP and API keys).
 | `STJORNA_SETUP_TOKEN` | No | Fixed one-time token for the wizard's "create superuser" route (min. 16 chars). |
 | `PB_AUTOMIGRATE` | No | Only controls generating migration files from dashboard edits (Compose defaults `true`). |
 | `STJORNA_LOG_OTP` | No | Dev-only: log superuser OTP codes to stdout when SMTP is absent. |
+| `STJORNA_TELEMETRY` | No | Anonymous telemetry. Unset = no env override (the UI toggle decides). `0`/`false`/`no`/`off` = disabled, taking precedence over the UI toggle. The variable cannot force-enable telemetry. |
+| `STJORNA_TELEMETRY_ENDPOINT` | No | Telemetry endpoint. Default: `https://stats.secanis.ch/i/zw8btpsm`. |
+| `STJORNA_DEPLOYMENT` | No | Deployment kind reported in the ping: `helm`, `docker` or `bare`. Default: `helm` inside Kubernetes, otherwise `bare` (Compose sets `docker`). |
+
+Anonymous telemetry is described in [Telemetry](/docs/telemetry/).
 
 ## `PB_SECRET`
 

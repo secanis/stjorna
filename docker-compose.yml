@@ -44,6 +44,11 @@ services:
             # NEVER enable this in production — OTP codes are authentication
             # secrets and anyone with log access can use them.
             - STJORNA_LOG_OTP=${STJORNA_LOG_OTP:-}
+            # Anonymous instance telemetry (RÝNI). Absence means enabled;
+            # set STJORNA_TELEMETRY=0 to disable. STJORNA_DEPLOYMENT labels
+            # the deployment kind in the ping.
+            - STJORNA_TELEMETRY=${STJORNA_TELEMETRY:-}
+            - STJORNA_DEPLOYMENT=${STJORNA_DEPLOYMENT:-docker}
         restart: unless-stopped
         healthcheck:
             test: ['CMD', 'wget', '-q', '--spider', 'http://localhost:8090/api/health']

@@ -358,6 +358,9 @@ export const dict = {
     confirmTenantAdminPassword: 'Confirm tenant admin password',
     linking: 'Linking...',
     completeSetup: 'Complete Setup',
+    telemetryLabel: 'Send anonymous usage statistics',
+    telemetryHint:
+      'Version, commit and deployment type. No names, URLs, tenant or catalogue data.',
     doneTitle: 'Setup complete!',
     s3Active: 'S3 storage active',
     s3ActiveDesc: 'New uploads will be stored in bucket {{bucket}}.',
@@ -694,6 +697,19 @@ export const dict = {
     superuserIpsHint: 'Restrict superuser logins to these IPs or CIDR subnets. Leave empty to allow any IP.',
     saved: 'Instance settings saved successfully!',
     saveInstanceSettings: 'Save Instance Settings',
+    telemetryTitle: 'Anonymous usage statistics',
+    telemetryDescription:
+      "One daily ping with this instance's version, commit and deployment type. No names, URLs, tenant data or catalogue data.",
+    telemetryEnabled: 'Send anonymous usage statistics',
+    telemetryInstanceId: 'Instance ID',
+    telemetryLastPing: 'Last ping',
+    telemetryNever: 'Never',
+    telemetryRotate: 'Rotate instance ID',
+    telemetryRotateConfirm:
+      'Rotate the instance ID? This also re-enables telemetry and sends a ping under the new identity. RÝNI will treat this instance as new; the old ID stays in existing statistics. This cannot be undone.',
+    telemetryRotated: 'Instance ID rotated.',
+    telemetryEnvOverride: 'STJORNA_TELEMETRY=0 disables telemetry regardless of this setting.',
+    telemetryFailedToLoad: 'Failed to load telemetry settings.',
   },
 
   oidc: {

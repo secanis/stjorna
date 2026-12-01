@@ -153,6 +153,19 @@ to S3 is not yet provided.
 - PocketBase settings API: `PATCH /api/settings` with `{ "s3": { ... } }`
 - S3 settings fields: `enabled`, `bucket`, `region`, `endpoint`, `accessKey`, `secret`, `forcePathStyle`
 
+## Telemetry
+
+Instances send one small, anonymous ping per day (04:17 UTC) — plus one shortly
+after boot when the last successful ping is older than 20 hours. The payload
+carries an instance ID, version, build, deployment kind, and aggregate user,
+tenant, product and storage counts. No names, URLs, hostnames, emails or
+catalogue data are sent, and RÝNI (`stats.secanis.ch`) stores no IP addresses.
+
+Disable it with the setup-wizard checkbox, the toggle under **Settings →
+General**, `STJORNA_TELEMETRY=0`, or Helm `pocketbase.telemetry.enabled=false`.
+
+Full payload and details: https://stjorna.secanis.ch/docs/telemetry/
+
 ## Authentication & roles
 
 There are two kinds of accounts:

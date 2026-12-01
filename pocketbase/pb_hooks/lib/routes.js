@@ -313,6 +313,34 @@ var ROUTES = [
         },
     },
 
+    // --- telemetry.pb.js ------------------------------------------------
+    {
+        method: "POST",
+        path: "/api/stjorna/telemetry/ping",
+        tier: "Admin",
+        auth: "superuser",
+        summary:
+            "Send one anonymous instance ping (version, build, deployment, active users, storage, tenant/product counts) to the configured telemetry endpoint. Optional body {force} bypasses the recent-ping guard.",
+        doc: {
+            requestBody: {
+                required: false,
+                content: json(obj({ force: bool })),
+            },
+            responses: {
+                "200": ok(
+                    "Ping result (ok is false when the endpoint could not be reached)",
+                    obj({
+                        ok: bool,
+                        skipped: { type: "string", enum: ["env", "disabled", "not_configured", "recent"] },
+                        statusCode: int,
+                        error: str,
+                    })
+                ),
+                "403": ref("Forbidden"),
+            },
+        },
+    },
+
     // --- media_public.pb.js ----------------------------------------------
     {
         method: "GET",
