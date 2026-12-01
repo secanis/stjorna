@@ -160,38 +160,39 @@ export default function InstanceSettings() {
     setTelemetryError('');
     try {
       const id = generateInstanceId();
-      // Reset last-ping with the id so the next ping reports the new identity
+      // Rotation is an explicit "yes, report" action: it re-enables
+      // telemetry and resets last-ping so the new identity is registered
       // immediately instead of waiting for the 20 h boot guard.
       if (telemetryId()) {
         await pb.collection('instance_settings').update(telemetryId()!, {
           telemetry_instance_id: id,
           telemetry_last_ping: '',
+          telemetry_disabled: false,
         });
       } else {
         const created = await pb.collection('instance_settings').create({
           telemetry_instance_id: id,
           telemetry_last_ping: '',
-          telemetry_disabled: !telemetryEnabled(),
+          telemetry_disabled: false,
         });
         setTelemetryId(created.id);
       }
+      setTelemetryEnabled(true);
       setTelemetryInstanceId(id);
       setTelemetryLastPing('');
       setTelemetryStatus(i18nStore.t('instanceSettings.telemetryRotated'));
       setTimeout(() => setTelemetryStatus(''), 3000);
 
-      // Register the new id right away when telemetry is on. The endpoint
-      // still honours the env kill switch and returns a skipped result.
-      if (telemetryEnabled()) {
-        const res = await pb.send('/api/stjorna/telemetry/ping', {
-          method: 'POST',
-          body: { force: true },
-        });
-        if (res && res.ok) {
-          await loadTelemetry();
-        } else {
-          setTelemetryError(String((res && res.error) || i18nStore.t('common.somethingWentWrong')));
-        }
+      // Send the new identity right away. The endpoint still honours the
+      // env kill switch and returns a skipped result.
+      const res = await pb.send('/api/stjorna/telemetry/ping', {
+        method: 'POST',
+        body: { force: true },
+      });
+      if (res && res.ok) {
+        await loadTelemetry();
+      } else {
+        setTelemetryError(String((res && res.error) || i18nStore.t('common.somethingWentWrong')));
       }
     } catch (e: unknown) {
       setTelemetryError(errorMessage(e, i18nStore.t('common.failedToSave')));

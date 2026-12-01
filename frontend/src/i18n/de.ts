@@ -724,7 +724,7 @@ export const dict: RawDictionary = {
     telemetryNever: 'Nie',
     telemetryRotate: 'Instanz-ID rotieren',
     telemetryRotateConfirm:
-      'Instanz-ID rotieren? RÝNI behandelt diese Instanz dann als neu; die alte ID bleibt in bestehenden Statistiken. Das kann nicht rückgängig gemacht werden.',
+      'Instanz-ID rotieren? Die Telemetrie wird dabei wieder aktiviert und ein Ping unter der neuen Identität gesendet. RÝNI behandelt diese Instanz dann als neu; die alte ID bleibt in bestehenden Statistiken. Das kann nicht rückgängig gemacht werden.',
     telemetryRotated: 'Instanz-ID rotiert.',
     telemetryEnvOverride:
       'STJORNA_TELEMETRY=0 deaktiviert die Telemetrie unabhängig von dieser Einstellung.',

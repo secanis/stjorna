@@ -724,7 +724,7 @@ export const dict: RawDictionary = {
     telemetryNever: 'Jamais',
     telemetryRotate: "Renouveler l'ID d'instance",
     telemetryRotateConfirm:
-      "Renouveler l'ID d'instance ? RÝNI considérera cette instance comme nouvelle ; l'ancienne ID reste dans les statistiques existantes. Action irréversible.",
+      "Renouveler l'ID d'instance ? Cela réactive la télémétrie et envoie un ping sous la nouvelle identité. RÝNI considérera cette instance comme nouvelle ; l'ancienne ID reste dans les statistiques existantes. Action irréversible.",
     telemetryRotated: "ID d'instance renouvelée.",
     telemetryEnvOverride:
       'STJORNA_TELEMETRY=0 désactive la télémétrie indépendamment de ce réglage.',

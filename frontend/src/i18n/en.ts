@@ -706,7 +706,7 @@ export const dict = {
     telemetryNever: 'Never',
     telemetryRotate: 'Rotate instance ID',
     telemetryRotateConfirm:
-      'Rotate the instance ID? RÝNI will treat this instance as new; the old ID stays in existing statistics. This cannot be undone.',
+      'Rotate the instance ID? This also re-enables telemetry and sends a ping under the new identity. RÝNI will treat this instance as new; the old ID stays in existing statistics. This cannot be undone.',
     telemetryRotated: 'Instance ID rotated.',
     telemetryEnvOverride: 'STJORNA_TELEMETRY=0 disables telemetry regardless of this setting.',
     telemetryFailedToLoad: 'Failed to load telemetry settings.',

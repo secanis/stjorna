@@ -90,9 +90,9 @@ The instance ID is what identifies a deployment across pings. It is random, cont
 about the instance, and is generated on the first ping. Once generated it is shown on
 **Settings → General** next to the telemetry toggle.
 
-*Rotate instance ID* replaces it with a new random ID and, when telemetry is enabled, sends the next
-ping under the new identity. RÝNI then counts the instance as new; the previous ID stays in the
-statistics already collected. Rotation cannot be undone.
+*Rotate instance ID* replaces it with a new random ID, re-enables telemetry if it was off, and sends a
+ping under the new identity immediately. RÝNI then counts the instance as new; the previous ID stays
+in the statistics already collected. Rotation cannot be undone.
 
 Deleting the record or wiping `instance_settings` makes the next ping generate a new ID, so the
 instance then counts as a new one.

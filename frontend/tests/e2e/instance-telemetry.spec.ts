@@ -59,21 +59,28 @@ test.describe('Instance telemetry settings', () => {
     await page.goto(ctx.frontendUrl + '/settings/general');
     await expect(page.getByRole('heading', { name: 'General Settings' })).toBeVisible();
 
-    // A previous test may have disabled telemetry; rotation works either
-    // way, but enable it so the post-rotate forced ping path is exercised.
+    // Start from a disabled state: rotation is an explicit report action and
+    // must re-enable telemetry on its own.
     const checkbox = page.getByRole('checkbox', { name: 'Send anonymous usage statistics' });
-    if (!(await checkbox.isChecked())) await checkbox.check();
+    if (await checkbox.isChecked()) {
+      await checkbox.uncheck();
+      await expect(page.getByText('saved')).toBeVisible();
+    }
+    await expect(checkbox).not.toBeChecked();
 
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Rotate instance ID' }).click();
     await expect(page.getByText('Instance ID rotated.')).toBeVisible();
+    await expect(checkbox).toBeChecked();
 
     const pb = await adminPb(ctx.pbUrl, ctx.credentials.adminEmail, ctx.credentials.adminPassword);
     const list = await pb.collection('instance_settings').getList(1, 1);
     const id = String(list.items[0].telemetry_instance_id || '');
     expect(id).toMatch(/^[0-9a-f]{32}$/);
+    expect(list.items[0].telemetry_disabled).toBe(false);
 
     await page.reload();
     await expect(page.locator('code', { hasText: id })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Send anonymous usage statistics' })).toBeChecked();
   });
 });
