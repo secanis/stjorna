@@ -1,5 +1,5 @@
 import { createSignal, Show, For, createEffect, on } from 'solid-js';
-import { A, useLocation } from '@solidjs/router';
+import { useLocation } from '@solidjs/router';
 import { LayoutDashboard, Settings, Users, Building2, Folder, Image, Package, BookOpen, History, KeyRound, BarChart3, Info, Shield, ChevronRight, ChevronDown, Code, type LucideIcon } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
 import { sidebarStore } from '~/stores/sidebar';
@@ -172,7 +172,7 @@ export default function Sidebar() {
 
                         return (
                             <>
-                                <A
+                                <a
                                     href={itemPath()}
                                     classList={{
                                         'flex items-center gap-3 px-3 py-2 rounded-lg transition-colors': true,
@@ -255,14 +255,14 @@ export default function Sidebar() {
                                             {apiKeysCount() ?? '-'}
                                         </span>
                                     </Show>
-                                </A>
+                                </a>
                                 <Show when={item.children && (parentActive() || isChildActive())}>
                                     <div class="ml-6 mt-1 space-y-1">
                                         <For each={item.children}>
                                             {(child) => {
                                                 const childActive = () => location.pathname === child.path || (child.path !== '/' && location.pathname.startsWith(child.path || ''));
                                                 return (
-                                                    <A
+                                                    <a
                                                         href={child.path || ''}
                                                         classList={{
                                                             'block px-3 py-1.5 rounded-lg text-sm transition-colors': true,
@@ -271,7 +271,7 @@ export default function Sidebar() {
                                                         }}
                                                     >
                                                         {i18nStore.t(child.label)}
-                                                    </A>
+                                                    </a>
                                                 );
                                             }}
                                         </For>
@@ -288,7 +288,7 @@ export default function Sidebar() {
                 text is dimmed and smaller to match "part of the product
                 chrome" rather than a primary destination. */}
             <div class="pt-4 mt-4 border-t border-gray-200 dark:border-gray-700">
-                <A
+                <a
                     href="/about"
                     classList={{
                         'flex items-center gap-2 px-3 py-1.5 rounded-md text-xs transition-colors': true,
@@ -298,7 +298,7 @@ export default function Sidebar() {
                 >
                     <Info size={14} />
                     <span>{i18nStore.t('nav.about')}</span>
-                </A>
+                </a>
             </div>
         </aside>
     );

@@ -1,5 +1,5 @@
 import { createSignal, Show, onMount, For } from 'solid-js';
-import { useNavigate, useParams, useLocation, A } from '@solidjs/router';
+import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { ClientResponseError } from 'pocketbase';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -410,13 +410,13 @@ export default function TenantSettings() {
               {i18nStore.t('tenants.statisticsHint')}
             </div>
           </div>
-          <A
+          <a
             href={`/tenants/${tenantId()}/stats`}
             class="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700"
           >
             <BarChart3 size={14} />
             {i18nStore.t('tenants.viewStats')}
-          </A>
+          </a>
         </div>
       </Show>
 

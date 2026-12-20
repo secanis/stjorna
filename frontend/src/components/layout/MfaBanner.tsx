@@ -1,5 +1,5 @@
 import { Show, createResource } from 'solid-js';
-import { A } from '@solidjs/router';
+
 import { pbInstance as pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
@@ -28,7 +28,7 @@ export default function MfaBanner() {
         data-testid="mfa-disabled-banner"
         class="px-6 py-2 text-sm bg-amber-100 text-amber-900 border-b border-amber-300 dark:bg-amber-900/40 dark:text-amber-100 dark:border-amber-700"
       >
-        {i18nStore.t('mfaBanner.prefix')}<A href="/settings/smtp" class="underline font-medium">{i18nStore.t('mfaBanner.configureSmtp')}</A>{i18nStore.t('mfaBanner.middle')}<A href="/settings/security" class="underline font-medium">{i18nStore.t('mfaBanner.security')}</A>{i18nStore.t('mfaBanner.suffix')}
+        {i18nStore.t('mfaBanner.prefix')}<a href="/settings/smtp" class="underline font-medium">{i18nStore.t('mfaBanner.configureSmtp')}</a>{i18nStore.t('mfaBanner.middle')}<a href="/settings/security" class="underline font-medium">{i18nStore.t('mfaBanner.security')}</a>{i18nStore.t('mfaBanner.suffix')}
       </div>
     </Show>
   );

@@ -1,5 +1,5 @@
 import { createSignal, createResource, createMemo, Show, onMount } from 'solid-js';
-import { A, useNavigate } from '@solidjs/router';
+import { useNavigate } from '@solidjs/router';
 import Table, { Column } from '~/components/ui/Table';
 import { pb, tenantFilter, toSortExpr } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -170,9 +170,9 @@ export default function CategoryList() {
       <div class="flex items-center justify-between">
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{i18nStore.t('categories.title')}</h1>
         <Show when={authStore.isEditorOrAbove()}>
-          <A href="/categories/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.category} px-4 py-2 rounded font-medium transition-colors`}>
+          <a href="/categories/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.category} px-4 py-2 rounded font-medium transition-colors`}>
             {i18nStore.t('categories.addCategory')}
-          </A>
+          </a>
         </Show>
       </div>
 

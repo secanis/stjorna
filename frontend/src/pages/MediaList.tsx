@@ -1,5 +1,5 @@
 import { createSignal, createResource, createMemo, Show, For, onMount } from 'solid-js';
-import { A, useNavigate } from '@solidjs/router';
+import { useNavigate } from '@solidjs/router';
 import { FileText, Video, Globe } from '@lucide/solid';
 import Table, { Column } from '~/components/ui/Table';
 import { i18nStore } from '~/i18n';
@@ -199,9 +199,9 @@ export default function MediaList() {
       <div class="flex items-center justify-between">
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{i18nStore.t('media.title')}</h1>
         <Show when={authStore.isEditorOrAbove()}>
-          <A href="/media/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.media} px-4 py-2 rounded font-medium transition-colors`}>
+          <a href="/media/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.media} px-4 py-2 rounded font-medium transition-colors`}>
             {i18nStore.t('media.addMedia')}
-          </A>
+          </a>
         </Show>
       </div>
 

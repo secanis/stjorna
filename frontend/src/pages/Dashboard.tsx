@@ -1,6 +1,6 @@
 import { createSignal, Show, createEffect, on, type Component } from 'solid-js';
 import { Dynamic } from '@solidjs/web';
-import { A, useNavigate } from '@solidjs/router';
+import { useNavigate } from '@solidjs/router';
 import { Package, Folder, Image, Users, Building2 } from '@lucide/solid';
 import Table from '~/components/ui/Table';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
@@ -143,20 +143,20 @@ export default function Dashboard() {
         </div>
         <div class="flex gap-3">
           <Show when={authStore.isPBAdmin}>
-            <A href="/tenants/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.tenant} px-4 py-2 rounded font-medium transition-colors`}>
+            <a href="/tenants/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.tenant} px-4 py-2 rounded font-medium transition-colors`}>
               {i18nStore.t('dashboard.addTenant')}
-            </A>
+            </a>
           </Show>
           <Show when={!authStore.isPBAdmin && authStore.isEditorOrAbove()}>
-            <A href="/categories/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.category} px-4 py-2 rounded font-medium transition-colors`}>
+            <a href="/categories/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.category} px-4 py-2 rounded font-medium transition-colors`}>
               {i18nStore.t('dashboard.addCategory')}
-            </A>
-            <A href="/media/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.media} px-4 py-2 rounded font-medium transition-colors`}>
+            </a>
+            <a href="/media/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.media} px-4 py-2 rounded font-medium transition-colors`}>
               {i18nStore.t('dashboard.addMedia')}
-            </A>
-            <A href="/products/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.product} px-4 py-2 rounded font-medium transition-colors`}>
+            </a>
+            <a href="/products/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.product} px-4 py-2 rounded font-medium transition-colors`}>
               {i18nStore.t('dashboard.addProduct')}
-            </A>
+            </a>
           </Show>
         </div>
       </div>

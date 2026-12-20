@@ -1,6 +1,6 @@
 import { createSignal, Show, onMount, createEffect, on, For } from 'solid-js';
 import { Dynamic } from '@solidjs/web';
-import { useNavigate, useParams, A } from '@solidjs/router';
+import { useNavigate, useParams } from '@solidjs/router';
 import { Package, Folder, Image, Users, HardDrive, Clock, BarChart3, RefreshCw, ArrowLeft } from '@lucide/solid';
 import type { LucideIcon } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
@@ -59,9 +59,9 @@ export default function TenantStats() {
         <div class="space-y-6">
             <div class="flex items-start justify-between">
                 <div>
-                    <A href="/tenants" class="inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+                    <a href="/tenants" class="inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
                         <ArrowLeft size={14} /> {i18nStore.t('stats.backToTenants')}
-                    </A>
+                    </a>
                     <h1 class="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 mt-1">
                         <BarChart3 size={22} /> {tenantName() || i18nStore.t('common.tenant')} {i18nStore.t('stats.title')}
                     </h1>
@@ -73,9 +73,9 @@ export default function TenantStats() {
                     </Show>
                 </div>
                 <div class="flex gap-2">
-                    <A href={`/tenants/${params.id}`} class="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-800">
+                    <a href={`/tenants/${params.id}`} class="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-800">
                         {i18nStore.t('stats.editTenant')}
-                    </A>
+                    </a>
                     <button onClick={() => load()} disabled={loading()} class="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50">
                         <RefreshCw size={14} class={loading() ? 'animate-spin' : ''} /> {i18nStore.t('stats.refresh')}
                     </button>
