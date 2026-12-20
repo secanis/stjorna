@@ -41,7 +41,7 @@ export default function ProductList() {
   const navigate = useNavigate();
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -50,7 +50,7 @@ export default function ProductList() {
       navigate('/', { replace: true });
       return;
     }
-  })();
+  });
 });
 
   let searchInputRef: HTMLInputElement | undefined;

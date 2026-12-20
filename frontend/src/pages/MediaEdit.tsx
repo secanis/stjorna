@@ -68,7 +68,7 @@ export default function MediaEdit() {
   const [usageLoading, setUsageLoading] = createSignal(false);
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -80,11 +80,11 @@ export default function MediaEdit() {
     if ((location.state as { saved?: boolean } | null)?.saved) {
       setSuccess(true);
     }
-  })();
+  });
 });
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (isEditing()) {
       try {
         const record = await pb.collection('media').getOne<Media>(params.id!);
@@ -96,7 +96,7 @@ export default function MediaEdit() {
       }
     }
     setLoading(false);
-  })();
+  });
 });
 
   onCleanup(() => {

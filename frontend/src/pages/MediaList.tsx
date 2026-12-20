@@ -44,7 +44,7 @@ export default function MediaList() {
   const navigate = useNavigate();
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -53,7 +53,7 @@ export default function MediaList() {
       navigate('/', { replace: true });
       return;
     }
-  })();
+  });
 });
 
   let searchInputRef: HTMLInputElement | undefined;

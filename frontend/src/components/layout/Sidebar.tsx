@@ -1,4 +1,4 @@
-import { createSignal, Show, For, createEffect } from 'solid-js';
+import { createSignal, createMemo, Show, For, createEffect } from 'solid-js';
 import { useLocation } from '@solidjs/router';
 import { LayoutDashboard, Settings, Users, Building2, Folder, Image, Package, BookOpen, History, KeyRound, BarChart3, Info, Shield, ChevronRight, ChevronDown, Code, type LucideIcon } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
@@ -62,13 +62,13 @@ export default function Sidebar() {
     // Sequence guard: a slow response for a previous tenant must not
     // overwrite the badges of the current one.
     let countsSeq = 0;
-    const fetchCounts = async () => {
+    const fetchCounts = async (flags: { isPBAdmin: boolean; isEditorOrAbove: boolean }) => {
         const seq = ++countsSeq;
         const ok = () => seq === countsSeq;
 
         const tenant = getCurrentTenant();
 
-        if (authStore.isPBAdmin) {
+        if (flags.isPBAdmin) {
             try {
                 const tenants = await pb.collection('tenants').getList(1, 1);
                 ok() && setTenantsCount(tenants.totalItems);
@@ -97,7 +97,7 @@ export default function Sidebar() {
             }
         } else {
             const filter = tenantFilter(tenant);
-            if (authStore.isEditorOrAbove()) {
+            if (flags.isEditorOrAbove) {
                 try {
                     const media = await pb.collection('media').getList(1, 1, { filter });
                     ok() && setMediaCount(media.totalItems);
@@ -130,11 +130,17 @@ export default function Sidebar() {
     // bump. tenantStore is bumped by switchTenant, login-time tenant
     // resolution and logout; sidebarStore by create/update/delete.
     createEffect(
-        () => [tenantStore.version, sidebarStore.version] as const,
-        () => { void fetchCounts(); }
+        () => ({
+            versions: [tenantStore.version, sidebarStore.version] as const,
+            isPBAdmin: authStore.isPBAdmin,
+            isEditorOrAbove: authStore.isEditorOrAbove(),
+        }),
+        ({ isPBAdmin, isEditorOrAbove }) => {
+            void fetchCounts({ isPBAdmin, isEditorOrAbove });
+        }
     );
 
-    const visibleItems = () => {
+    const visibleItems = createMemo(() => {
         const filtered = baseNavItems.filter((item) => {
             if (!item.roles) return true;
             const roles = [...item.roles];
@@ -150,7 +156,7 @@ export default function Sidebar() {
             filtered.push(settingsItem());
         }
         return filtered;
-    };
+    });
 
     return (
         // Sticky + h-screen keeps the sidebar pinned to the viewport

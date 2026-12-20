@@ -66,7 +66,7 @@ export default function CategoryEdit() {
     );
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -110,7 +110,7 @@ export default function CategoryEdit() {
       }
     }
     setLoading(false);
-  })();
+  });
 });
 
   const selectedMedia = (): Media | null => {

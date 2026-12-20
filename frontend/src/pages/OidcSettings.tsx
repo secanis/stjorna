@@ -132,7 +132,7 @@ export default function OidcSettings() {
   };
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -211,7 +211,7 @@ export default function OidcSettings() {
 
       setLoading(false);
     }
-  })();
+  });
 });
 
   const handleSubmit = async (e: Event) => {

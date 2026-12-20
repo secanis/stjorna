@@ -1,4 +1,4 @@
-import { createSignal, Show, createEffect, dynamicComponent, type Component } from 'solid-js';
+import { createSignal, Show, createEffect, dynamicComponent, untrack, type Component } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { Package, Folder, Image, Users, Building2 } from '@lucide/solid';
 import Table from '~/components/ui/Table';
@@ -25,7 +25,7 @@ async function fetchStats() {
   const tenant = getCurrentTenant();
 
   try {
-    if (authStore.isPBAdmin) {
+    if (untrack(() => authStore.isPBAdmin)) {
       let users = 0;
       let tenantsCount = 0;
       let categoriesCount = 0;

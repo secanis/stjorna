@@ -37,7 +37,7 @@ export default function SecuritySettings() {
   const [success, setSuccess] = createSignal('');
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     try {
       const su = await pb.collections.getOne('_superusers');
       setSuperusers(su as AuthCollection);
@@ -51,7 +51,7 @@ export default function SecuritySettings() {
       console.warn('[SecuritySettings] failed to load users:', errorMessage(e));
     }
     setLoading(false);
-  })();
+  });
 });
 
   const showSuccess = (msg: string) => {

@@ -142,7 +142,7 @@ export default function TenantSettings() {
   };
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -191,7 +191,7 @@ export default function TenantSettings() {
     }
 
     await loadTenantUsers();
-  })();
+  });
 });
 
   const handleSubmit = async (e: Event) => {

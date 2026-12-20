@@ -139,12 +139,12 @@ export default function UserManagement() {
   const [initialized, setInitialized] = createSignal(false);
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     setInitialized(true);
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
     }
-  })();
+  });
 });
 
   const users = createMemo(async () => {

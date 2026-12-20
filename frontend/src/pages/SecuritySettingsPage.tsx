@@ -10,7 +10,7 @@ export default function SecuritySettingsPage() {
   const navigate = useNavigate();
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -19,7 +19,7 @@ export default function SecuritySettingsPage() {
       navigate('/', { replace: true });
       return;
     }
-  })();
+  });
 });
 
   return (

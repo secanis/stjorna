@@ -86,7 +86,7 @@ export default function ProductEdit() {
   let dragSourceIndex: number | null = null;
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -145,7 +145,7 @@ export default function ProductEdit() {
     }
     setLoading(false);
     setMediaLoading(false);
-  })();
+  });
 });
 
   const handleNameChange = (name: string) => {

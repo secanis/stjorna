@@ -55,7 +55,7 @@ export default function ApiDocs() {
   let darkObserver: MutationObserver | null = null;
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -119,7 +119,7 @@ export default function ApiDocs() {
       setError(errorMessage(e, i18nStore.t('apiDocs.failedToLoad')));
       setLoading(false);
     }
-  })();
+  });
 });
 
   onCleanup(() => {

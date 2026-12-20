@@ -30,7 +30,7 @@ export default function TenantList() {
   const data = createMemo(async () => (initialized() ? fetchTenants() : null));
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (initStarted) return;
     initStarted = true;
     if (!authStore.isAuthenticated()) {
@@ -42,7 +42,7 @@ export default function TenantList() {
       return;
     }
     setInitialized(true);
-  })();
+  });
 });
 
   const handleSettings = (tenantId: string) => {

@@ -1,4 +1,4 @@
-import { createSignal, Show, onSettled, createEffect, dynamicComponent, For } from 'solid-js';
+import { createSignal, Show, onSettled, createEffect, dynamicComponent, For, untrack } from 'solid-js';
 import { useNavigate, useParams } from '@solidjs/router';
 import { Package, Folder, Image, Users, HardDrive, Clock, BarChart3, RefreshCw, ArrowLeft } from '@lucide/solid';
 import type { LucideIcon } from '@lucide/solid';
@@ -20,8 +20,8 @@ export default function TenantStats() {
     // a superseded Refresh never overwrites the current state.
     let loadSeq = 0;
     const load = async () => {
-        const id = params.id;
-        if (!id || !authStore.isPBAdmin) return;
+        const id = untrack(() => params.id);
+        if (!id || !untrack(() => authStore.isPBAdmin)) return;
         const seq = ++loadSeq;
         const isCurrent = () => seq === loadSeq;
         setLoading(true);
@@ -42,10 +42,12 @@ export default function TenantStats() {
     };
 
     onSettled(() => {
-        if (!authStore.isPBAdmin) {
-            // Non-admin landed here — bounce them.
-            navigate('/', { replace: true });
-        }
+        void Promise.resolve().then(() => {
+            if (!untrack(() => authStore.isPBAdmin)) {
+                // Non-admin landed here — bounce them.
+                navigate('/', { replace: true });
+            }
+        });
     });
 
     // Initial load plus a refetch if the URL id changes (SPA nav).

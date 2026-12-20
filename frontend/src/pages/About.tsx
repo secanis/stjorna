@@ -123,7 +123,7 @@ export default function About() {
     const [loadError, setLoadError] = createSignal<string | null>(null);
 
     onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
         // /version.json is emitted by scripts/generate-version.mjs at build
         // time and ships under public/. Treat a 404 (e.g. older image
         // predating the script) as "unknown version" rather than a hard error.
@@ -142,7 +142,7 @@ export default function About() {
         } catch (e: unknown) {
             setLoadError(errorMessage(e, String(e)));
         }
-    })();
+    });
 });
 
     return (

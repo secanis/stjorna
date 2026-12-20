@@ -63,7 +63,7 @@ export default function InstanceSettings() {
   };
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -89,7 +89,7 @@ export default function InstanceSettings() {
     } finally {
       setLoading(false);
     }
-  })();
+  });
 });
 
   const handleSubmit = async (e: Event) => {

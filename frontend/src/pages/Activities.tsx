@@ -37,7 +37,7 @@ export default function Activities() {
   const [nameFilter, setNameFilter] = createSignal<string>('');
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -45,7 +45,7 @@ export default function Activities() {
     // Default: nothing selected = "all types the viewer can see"
     setTypes([]);
     setActions([]);
-  })();
+  });
 });
 
   // tenantStore.version keeps the activity feed in step with tenant
@@ -90,6 +90,9 @@ export default function Activities() {
   // for admins. The createMemo re-runs once authStore.init completes,
   // growing the column list re-actively.
   const columns = createMemo(() => activityColumns());
+  const visibleActivityTypes = createMemo(() =>
+    ALL_ACTIVITY_TYPES.filter((t) => authStore.isPBAdmin || (t !== 'tenant' && t !== 'user'))
+  );
 
   return (
     <div class="space-y-6">
@@ -124,10 +127,8 @@ export default function Activities() {
           <div>
             <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{i18nStore.t('common.type')}</label>
             <div class="flex flex-wrap gap-1.5">
-              <For each={ALL_ACTIVITY_TYPES}>
+              <For each={visibleActivityTypes()}>
                 {(t) => {
-                  // Hide types the viewer can't see
-                  if (!authStore.isPBAdmin && (t === 'tenant' || t === 'user')) return null;
                   const isOn = () => types().includes(t);
                   return (
                     <button

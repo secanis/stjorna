@@ -43,7 +43,7 @@ export default function BackupSettings() {
   const [savingAuto, setSavingAuto] = createSignal(false);
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -62,7 +62,7 @@ export default function BackupSettings() {
     } catch (e: unknown) {
       console.warn('Failed to load backup settings:', errorMessage(e));
     }
-  })();
+  });
 });
 
   const loadBackups = async () => {

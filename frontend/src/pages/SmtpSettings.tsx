@@ -49,7 +49,7 @@ export default function SmtpSettings() {
   const [testSuccess, setTestSuccess] = createSignal('');
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -80,7 +80,7 @@ export default function SmtpSettings() {
     } finally {
       setLoading(false);
     }
-  })();
+  });
 });
 
   const showSuccess = (msg: string) => {

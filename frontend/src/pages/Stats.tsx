@@ -1,4 +1,4 @@
-import { createSignal, Show, createEffect, dynamicComponent, For } from 'solid-js';
+import { createSignal, Show, createEffect, dynamicComponent, For, untrack } from 'solid-js';
 import { Package, Folder, Image, Users, HardDrive, Clock, BarChart3, RefreshCw } from '@lucide/solid';
 import type { LucideIcon } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
@@ -22,7 +22,7 @@ export default function Stats() {
         setError(null);
         try {
             // Admin → pass current tenant. Tenant user → server uses JWT.
-            if (authStore.isPBAdmin) {
+            if (untrack(() => authStore.isPBAdmin)) {
                 // For admin, /stats reads current tenant (if any). Fall back to fetching
                 // the first tenant so the page isn't empty.
                 const tenant = (() => {
@@ -33,7 +33,7 @@ export default function Stats() {
                     }
                 })();
                 if (!tenant) {
-                    throw new Error(i18nStore.t('stats.pickTenant'));
+                    throw new Error(untrack(() => i18nStore.t('stats.pickTenant')));
                 }
                 const snap = await fetchTenantStats(tenant);
                 if (isCurrent()) setSnapshot(snap);

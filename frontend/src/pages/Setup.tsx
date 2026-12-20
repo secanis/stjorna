@@ -66,7 +66,7 @@ export default function Setup() {
   onCleanup(() => setupPb.authStore.clear());
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     // GET /api/stjorna/setup-status (pocketbase/pb_hooks/setup.pb.js) is
     // the single source of truth. It is unauthenticated on purpose — on a
     // fresh install there is no admin yet — and reports both flags the
@@ -92,7 +92,7 @@ export default function Setup() {
       // ignore — fall back to bootstrapMode=true
     }
     setStatusChecked(true);
-  })();
+  });
 });
 
   // Every step after the first needs a live superuser session on the

@@ -17,13 +17,13 @@ export default function RequireAuth(props: ParentProps) {
   const [ready, setReady] = createSignal(false);
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     try {
       await authStore.init();
     } finally {
       setReady(true);
     }
-  })();
+  });
 });
 
   createEffect(

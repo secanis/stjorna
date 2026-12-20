@@ -72,7 +72,7 @@ export default function ApiKeys() {
     );
 
     onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
         if (!authStore.isAuthenticated()) {
             navigate('/login', { replace: true });
             return;
@@ -82,7 +82,7 @@ export default function ApiKeys() {
             return;
         }
         setInitialized(true);
-    })();
+    });
 });
 
     // Creation form state
@@ -158,7 +158,7 @@ export default function ApiKeys() {
         return t ? t.name : id;
     };
 
-    const columns: Column[] = [
+    const columns = createMemo<Column[]>(() => [
         { key: 'name', label: i18nStore.t('common.name'), sortable: true },
         {
             key: 'tenant',
@@ -210,7 +210,7 @@ export default function ApiKeys() {
                 );
             },
         },
-    ];
+    ]);
 
     return (
         <div class="space-y-4">
@@ -294,7 +294,7 @@ export default function ApiKeys() {
                 >
                     <Loading fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('apiKeys.loading')}</div>}>
                         <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
-                            <Table columns={columns} data={(keys() || []) as unknown as Record<string, unknown>[]} emptyMessage={i18nStore.t('apiKeys.empty')} />
+                            <Table columns={columns()} data={(keys() || []) as unknown as Record<string, unknown>[]} emptyMessage={i18nStore.t('apiKeys.empty')} />
                         </div>
                         <p class="text-gray-600 dark:text-gray-500 text-sm">{i18nStore.t('apiKeys.total', { n: keys().length })}</p>
                     </Loading>

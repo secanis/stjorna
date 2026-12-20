@@ -39,7 +39,7 @@ export default function SuperuserManagement() {
   const [initialized, setInitialized] = createSignal(false);
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     setInitialized(true);
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
@@ -48,7 +48,7 @@ export default function SuperuserManagement() {
     if (!authStore.isPBAdmin) {
       navigate('/', { replace: true });
     }
-  })();
+  });
 });
 
   const superusers = createMemo(async () => {

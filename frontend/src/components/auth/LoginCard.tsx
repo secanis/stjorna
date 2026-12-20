@@ -57,7 +57,7 @@ export default function LoginCard(props: LoginCardProps) {
   const isAdmin = () => props.mode === 'admin';
 
   onSettled(() => {
-  void (async () => {
+  void Promise.resolve().then(async () => {
     // Superuser login never uses OIDC or the users auth collection.
     if (isAdmin()) {
       setOidcProviders([]);
@@ -80,7 +80,7 @@ export default function LoginCard(props: LoginCardProps) {
     } catch (e: unknown) {
       console.warn('[LoginCard] failed to load auth methods:', e instanceof Error ? e.message : String(e));
     }
-  })();
+  });
 });
 
   const handleMFAChallenge = async (id: string) => {
