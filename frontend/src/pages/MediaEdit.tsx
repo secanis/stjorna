@@ -1,4 +1,4 @@
-import { createSignal, createResource, Show, For, onSettled, onCleanup } from 'solid-js';
+import { createSignal, createMemo, Show, For, onSettled, onCleanup } from 'solid-js';
 import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { ClientResponseError } from 'pocketbase';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
@@ -44,9 +44,12 @@ export default function MediaEdit() {
     labels: [] as string[],
   });
 
-  const [suggestions] = createResource(
-    () => tenantStore.version,
-    fetchLabelSuggestions,
+  const suggestions = createMemo(
+    async () => {
+      void tenantStore.version;
+      return fetchLabelSuggestions();
+    },
+    { loadingValue: [] as string[] },
   );
 
   const [pendingFile, setPendingFile] = createSignal<File | null>(null);
@@ -511,7 +514,7 @@ export default function MediaEdit() {
                 id="media-labels"
                 testId="media-labels"
                 labels={formData().labels}
-                suggestions={suggestions() || []}
+                suggestions={suggestions()}
                 onChange={(labels) => setFormData(d => ({ ...d, labels }))}
               />
               <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{i18nStore.t('media.labelsHint')}</p>
