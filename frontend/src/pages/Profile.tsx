@@ -1,4 +1,4 @@
-import { createSignal, Show, onMount, For } from 'solid-js';
+import { createSignal, Show, onSettled, For } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { User, Lock, Sun, Moon, Monitor, Shield, Mail, KeyRound } from '@lucide/solid';
 import { pb } from '~/services/pocketbase';
@@ -188,7 +188,7 @@ export default function Profile() {
       setEffectiveLabel(i18nStore.t(themeModeKey(m)));
     }
   };
-  onMount(() => {
+  onSettled(() => {
     updateEffectiveLabel();
     loadSecurity();
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -196,6 +196,7 @@ export default function Profile() {
       if (themeStore.mode === 'system') updateEffectiveLabel();
     };
     mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
   });
 
   const setTheme = (m: ThemeMode) => {
@@ -464,10 +465,10 @@ export default function Profile() {
               <button
                 type="button"
                 role="radio"
-                aria-checked={isActive()}
+                aria-checked={isActive() ? 'true' : 'false'}
                 data-testid={`theme-${m}`}
                 onClick={() => setTheme(m)}
-                classList={{
+                class={{
                   'flex items-center gap-2 px-4 py-2 text-sm transition-colors': true,
                   'bg-blue-600 text-white': isActive(),
                   'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700': !isActive(),

@@ -1,4 +1,4 @@
-import { createSignal, Show, onMount, onCleanup, createEffect, untrack } from 'solid-js';
+import { createSignal, Show, onSettled, onCleanup, createEffect, untrack } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import PocketBase, { BaseAuthStore, ClientResponseError } from 'pocketbase';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
@@ -65,7 +65,8 @@ export default function Setup() {
   const setupPb = untrack(() => new PocketBase(pbUrl(), new BaseAuthStore()));
   onCleanup(() => setupPb.authStore.clear());
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     // GET /api/stjorna/setup-status (pocketbase/pb_hooks/setup.pb.js) is
     // the single source of truth. It is unauthenticated on purpose — on a
     // fresh install there is no admin yet — and reports both flags the
@@ -91,7 +92,8 @@ export default function Setup() {
       // ignore — fall back to bootstrapMode=true
     }
     setStatusChecked(true);
-  });
+  })();
+});
 
   // Every step after the first needs a live superuser session on the
   // shared client. If it is gone (token expired, page reloaded) send the
@@ -117,14 +119,15 @@ export default function Setup() {
     return '';
   };
 
-  createEffect(() => {
-    if (storageType() !== 's3') return;
-    const r = s3Region();
-    const e = s3Endpoint();
-    if (r && !e) {
-      setS3Endpoint(`https://s3.${r}.amazonaws.com`);
+  createEffect(
+    () => ({ storageType: storageType(), region: s3Region(), endpoint: s3Endpoint() }),
+    ({ storageType, region, endpoint }) => {
+      if (storageType !== 's3') return;
+      if (region && !endpoint) {
+        setS3Endpoint(`https://s3.${region}.amazonaws.com`);
+      }
     }
-  });
+  );
 
   const saveS3Settings = async (pb: PocketBase) => {
     await pb.settings.update({

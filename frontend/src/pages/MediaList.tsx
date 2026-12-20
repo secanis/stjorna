@@ -1,4 +1,4 @@
-import { createSignal, createResource, createMemo, Show, For, onMount } from 'solid-js';
+import { createSignal, createResource, createMemo, Show, For, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { FileText, Video, Globe } from '@lucide/solid';
 import Table, { Column } from '~/components/ui/Table';
@@ -43,7 +43,8 @@ async function fetchLabelOptions(): Promise<string[]> {
 export default function MediaList() {
   const navigate = useNavigate();
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -52,10 +53,11 @@ export default function MediaList() {
       navigate('/', { replace: true });
       return;
     }
-  });
+  })();
+});
 
   let searchInputRef: HTMLInputElement | undefined;
-  onMount(() => searchInputRef?.focus());
+  onSettled(() => searchInputRef?.focus());
 
   const [page, setPage] = createSignal(1);
   const [sortKey, setSortKey] = createSignal('created');

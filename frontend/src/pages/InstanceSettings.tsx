@@ -1,4 +1,4 @@
-import { createSignal, Show, onMount } from 'solid-js';
+import { createSignal, Show, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -62,7 +62,8 @@ export default function InstanceSettings() {
     }
   };
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -88,7 +89,8 @@ export default function InstanceSettings() {
     } finally {
       setLoading(false);
     }
-  });
+  })();
+});
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();

@@ -1,4 +1,4 @@
-import { createSignal, createResource, createMemo, Show, onMount } from 'solid-js';
+import { createSignal, createResource, createMemo, Show, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { Settings, BarChart3 } from '@lucide/solid';
 import { pb } from '~/services/pocketbase';
@@ -32,7 +32,8 @@ export default function TenantList() {
     return fetchTenants();
   });
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     if (initStarted) return;
     initStarted = true;
     if (!authStore.isAuthenticated()) {
@@ -44,7 +45,8 @@ export default function TenantList() {
       return;
     }
     setInitialized(true);
-  });
+  })();
+});
 
   const handleSettings = (tenantId: string) => {
     navigate(`/tenants/${tenantId}`);

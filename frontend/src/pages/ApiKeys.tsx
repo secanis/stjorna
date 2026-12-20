@@ -1,4 +1,4 @@
-import { createSignal, createResource, Show, onMount } from 'solid-js';
+import { createSignal, createResource, Show, onSettled } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { KeyRound, Copy, Trash2, Plus, AlertTriangle, CheckCircle2 } from '@lucide/solid';
@@ -68,7 +68,8 @@ export default function ApiKeys() {
     const [keys, { refetch }] = createResource(initialized, (ready) => (ready ? listKeys() : []));
     const [tenants] = createResource(initialized, (ready) => (ready ? listTenants() : []));
 
-    onMount(async () => {
+    onSettled(() => {
+  void (async () => {
         if (!authStore.isAuthenticated()) {
             navigate('/login', { replace: true });
             return;
@@ -78,7 +79,8 @@ export default function ApiKeys() {
             return;
         }
         setInitialized(true);
-    });
+    })();
+});
 
     // Creation form state
     const [formOpen, setFormOpen] = createSignal(false);
@@ -245,7 +247,7 @@ export default function ApiKeys() {
                                 onInput={(e) => setNewName(e.currentTarget.value)}
                                 placeholder="e.g. storefront-prod"
                                 required
-                                maxLength={200}
+                                maxlength={200}
                                 class="w-full px-3 py-2 rounded border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 text-sm"
                             />
                         </div>

@@ -1,5 +1,4 @@
-import { createSignal, Show, createEffect, on, type Component } from 'solid-js';
-import { Dynamic } from '@solidjs/web';
+import { createSignal, Show, createEffect, dynamicComponent, type Component } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { Package, Folder, Image, Users, Building2 } from '@lucide/solid';
 import Table from '~/components/ui/Table';
@@ -113,7 +112,10 @@ export default function Dashboard() {
     setRecentLoading(false);
   };
 
-  createEffect(on(() => tenantStore.version, () => { void load(); }));
+  createEffect(
+    () => tenantStore.version,
+    () => { void load(); }
+  );
 
   const activityColumns = () => dashboardActivityColumns();
 
@@ -190,9 +192,10 @@ function StatCard(props: { label: string; value: number; icon: Component<{ size?
   // The entity type is passed explicitly now (the label is translated), so
   // the icon picks up the matching entity color. Unknown types fall back to gray.
   const iconClass = () => (props.type ? ENTITY_TYPE_TEXT_COLORS[props.type] : 'text-gray-500 dark:text-gray-400');
+  const Icon = dynamicComponent(() => props.icon);
   return (
     <div class="bg-white dark:bg-gray-800 rounded-lg p-4 flex items-center gap-4">
-      <Dynamic component={props.icon} size={28} class={iconClass()} />
+      <Icon size={28} class={iconClass()} />
       <div>
         <div class="text-2xl font-bold text-gray-900 dark:text-white">{props.value}</div>
         <div class="text-gray-500 dark:text-gray-400 text-sm">{props.label}</div>

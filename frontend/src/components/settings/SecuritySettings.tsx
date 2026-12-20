@@ -1,4 +1,4 @@
-import { createSignal, Show, onMount } from 'solid-js';
+import { createSignal, Show, onSettled } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { pb } from '~/services/pocketbase';
 import { i18nStore } from '~/i18n';
@@ -36,7 +36,8 @@ export default function SecuritySettings() {
   const [error, setError] = createSignal('');
   const [success, setSuccess] = createSignal('');
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     try {
       const su = await pb.collections.getOne('_superusers');
       setSuperusers(su as AuthCollection);
@@ -50,7 +51,8 @@ export default function SecuritySettings() {
       console.warn('[SecuritySettings] failed to load users:', errorMessage(e));
     }
     setLoading(false);
-  });
+  })();
+});
 
   const showSuccess = (msg: string) => {
     setSuccess(msg);

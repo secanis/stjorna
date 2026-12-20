@@ -1,4 +1,4 @@
-import { createSignal, createMemo, Show, onMount } from 'solid-js';
+import { createSignal, createMemo, Show, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -42,7 +42,8 @@ export default function BackupSettings() {
   const [cronMaxKeep, setCronMaxKeep] = createSignal(3);
   const [savingAuto, setSavingAuto] = createSignal(false);
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -61,7 +62,8 @@ export default function BackupSettings() {
     } catch (e: unknown) {
       console.warn('Failed to load backup settings:', errorMessage(e));
     }
-  });
+  })();
+});
 
   const loadBackups = async () => {
     setLoading(true);

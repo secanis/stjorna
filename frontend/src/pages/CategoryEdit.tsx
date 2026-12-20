@@ -1,4 +1,4 @@
-import { createSignal, createResource, For, Show, onMount } from 'solid-js';
+import { createSignal, createResource, For, Show, onSettled } from 'solid-js';
 import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { ClientResponseError } from 'pocketbase';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
@@ -62,7 +62,8 @@ export default function CategoryEdit() {
       (m) => !filterLabel() || labelMatches(m.labels, filterLabel()),
     );
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -106,7 +107,8 @@ export default function CategoryEdit() {
       }
     }
     setLoading(false);
-  });
+  })();
+});
 
   const selectedMedia = (): Media | null => {
     const id = formData().media;

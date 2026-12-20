@@ -1,4 +1,4 @@
-import { createSignal, Show, For, onMount } from 'solid-js';
+import { createSignal, Show, For, onSettled } from 'solid-js';
 import { ClientResponseError } from 'pocketbase';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -56,7 +56,8 @@ export default function LoginCard(props: LoginCardProps) {
 
   const isAdmin = () => props.mode === 'admin';
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     // Superuser login never uses OIDC or the users auth collection.
     if (isAdmin()) {
       setOidcProviders([]);
@@ -79,7 +80,8 @@ export default function LoginCard(props: LoginCardProps) {
     } catch (e: unknown) {
       console.warn('[LoginCard] failed to load auth methods:', e instanceof Error ? e.message : String(e));
     }
-  });
+  })();
+});
 
   const handleMFAChallenge = async (id: string) => {
     setMfaId(id);
@@ -260,7 +262,7 @@ export default function LoginCard(props: LoginCardProps) {
               <input
                 id="otp"
                 type="text"
-                inputMode="numeric"
+                inputmode="numeric"
                 value={otpCode()}
                 onInput={(e) => setOtpCode(e.currentTarget.value)}
                 autocomplete="one-time-code"

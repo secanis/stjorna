@@ -1,4 +1,4 @@
-import { createSignal, onMount, onCleanup, Show } from 'solid-js';
+import { createSignal, onSettled, onCleanup, Show } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
@@ -54,7 +54,8 @@ export default function ApiDocs() {
   let cleanup: (() => void) | null = null;
   let darkObserver: MutationObserver | null = null;
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -118,7 +119,8 @@ export default function ApiDocs() {
       setError(errorMessage(e, i18nStore.t('apiDocs.failedToLoad')));
       setLoading(false);
     }
-  });
+  })();
+});
 
   onCleanup(() => {
     darkObserver?.disconnect();

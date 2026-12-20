@@ -1,4 +1,4 @@
-import { createSignal, createResource, createMemo, Show, For, onMount } from 'solid-js';
+import { createSignal, createResource, createMemo, Show, For, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -138,12 +138,14 @@ export default function UserManagement() {
   const navigate = useNavigate();
   const [initialized, setInitialized] = createSignal(false);
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     setInitialized(true);
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
     }
-  });
+  })();
+});
 
   const [users, { refetch }] = createResource(
     () => ({ ready: initialized(), tenantVersion: tenantStore.version }),

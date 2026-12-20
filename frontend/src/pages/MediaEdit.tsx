@@ -1,4 +1,4 @@
-import { createSignal, createResource, Show, For, onMount, onCleanup } from 'solid-js';
+import { createSignal, createResource, Show, For, onSettled, onCleanup } from 'solid-js';
 import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { ClientResponseError } from 'pocketbase';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
@@ -64,7 +64,8 @@ export default function MediaEdit() {
   const [usedInCategories, setUsedInCategories] = createSignal<Category[]>([]);
   const [usageLoading, setUsageLoading] = createSignal(false);
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -76,9 +77,11 @@ export default function MediaEdit() {
     if ((location.state as { saved?: boolean } | null)?.saved) {
       setSuccess(true);
     }
-  });
+  })();
+});
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     if (isEditing()) {
       try {
         const record = await pb.collection('media').getOne<Media>(params.id!);
@@ -90,7 +93,8 @@ export default function MediaEdit() {
       }
     }
     setLoading(false);
-  });
+  })();
+});
 
   onCleanup(() => {
     if (previewUrl()) {
@@ -533,7 +537,7 @@ export default function MediaEdit() {
                   id="media-original-name"
                   type="text"
                   value={formData().original_name}
-                  readOnly
+                  readonly
                   class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded px-3 py-2 text-gray-900 dark:text-white opacity-70 cursor-not-allowed"
                 />
               </div>

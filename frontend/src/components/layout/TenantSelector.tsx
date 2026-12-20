@@ -1,4 +1,4 @@
-import { Show, For, createSignal, createEffect, onCleanup, onMount } from 'solid-js';
+import { Show, For, createSignal, createEffect, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { ChevronDown } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
@@ -26,22 +26,24 @@ function initialsOf(name: string): string {
 function TenantAvatar(props: { name?: string; themeConfig?: TenantThemeConfig }) {
   const [media, setMedia] = createSignal<{ id: string; file: string } | null>(null);
 
-  createEffect(() => {
-    const mediaId = props.themeConfig?.logoMediaId?.trim();
-    setMedia(null);
-    if (!mediaId) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const m = await pb.collection('media').getOne(mediaId);
-        const file = String(m.file || '');
-        if (!cancelled && file) setMedia({ id: m.id, file });
-      } catch {
-        // unknown/deleted media or no read access → fall through to initials
-      }
-    })();
-    onCleanup(() => { cancelled = true; });
-  });
+  createEffect(
+    () => props.themeConfig?.logoMediaId?.trim(),
+    (mediaId) => {
+      setMedia(null);
+      if (!mediaId) return;
+      let cancelled = false;
+      void (async () => {
+        try {
+          const m = await pb.collection('media').getOne(mediaId);
+          const file = String(m.file || '');
+          if (!cancelled && file) setMedia({ id: m.id, file });
+        } catch {
+          // unknown/deleted media or no read access → fall through to initials
+        }
+      })();
+      return () => { cancelled = true; };
+    }
+  );
 
   return (
     <Show
@@ -123,12 +125,12 @@ export default function TenantSelector() {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     const onDocPointer = (e: PointerEvent) => {
       if (open() && rootRef && !rootRef.contains(e.target as Node)) closeMenu(false);
     };
     document.addEventListener('pointerdown', onDocPointer);
-    onCleanup(() => document.removeEventListener('pointerdown', onDocPointer));
+    return () => document.removeEventListener('pointerdown', onDocPointer);
   });
 
   return (
@@ -138,7 +140,7 @@ export default function TenantSelector() {
         ref={triggerRef}
         id="tenant-selector-trigger"
         aria-haspopup="menu"
-        aria-expanded={open()}
+        aria-expanded={open() ? 'true' : 'false'}
         aria-controls="tenant-selector-menu"
         aria-label={i18nStore.t('tenantSelector.currentTenant', { name: getTenantName(currentValue()) })}
         onClick={() => (open() ? closeMenu() : openMenu())}
@@ -161,8 +163,10 @@ export default function TenantSelector() {
         role="menu"
         aria-labelledby="tenant-selector-trigger"
         onKeyDown={onMenuKeyDown}
-        classList={{ 'opacity-100 visible': open(), 'opacity-0 invisible': !open() }}
-        class="absolute left-0 mt-1 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 group-hover:opacity-100 group-hover:visible transition-all z-50"
+        class={[
+          'absolute left-0 mt-1 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 group-hover:opacity-100 group-hover:visible transition-all z-50',
+          { 'opacity-100 visible': open(), 'opacity-0 invisible': !open() },
+        ]}
       >
         <div class="py-1">
           <Show when={authStore.isPBAdmin}>
@@ -172,8 +176,8 @@ export default function TenantSelector() {
             <button
               type="button"
               role="menuitemradio"
-              aria-checked={currentValue() === ''}
-              tabIndex={-1}
+              aria-checked={currentValue() === '' ? 'true' : 'false'}
+              tabindex={-1}
               onClick={() => select(null)}
               class={`w-full text-left px-4 py-2 text-sm flex items-center justify-between ${
                 currentValue() === '' ? 'text-blue-600 dark:text-blue-400 bg-gray-50 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:text-white'
@@ -194,8 +198,8 @@ export default function TenantSelector() {
               <button
                 type="button"
                 role="menuitemradio"
-                aria-checked={currentValue() === t.tenant}
-                tabIndex={-1}
+                aria-checked={currentValue() === t.tenant ? 'true' : 'false'}
+                tabindex={-1}
                 onClick={() => select(t.tenant)}
                 class={`w-full text-left px-3 py-2 text-sm flex items-center gap-2.5 ${
                   currentValue() === t.tenant ? 'text-blue-600 dark:text-blue-400 bg-gray-50 dark:bg-gray-700' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-900 dark:text-white'

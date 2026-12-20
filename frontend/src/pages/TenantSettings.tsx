@@ -1,4 +1,4 @@
-import { createSignal, Show, onMount, For } from 'solid-js';
+import { createSignal, Show, onSettled, For } from 'solid-js';
 import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { ClientResponseError } from 'pocketbase';
 import { pb } from '~/services/pocketbase';
@@ -109,7 +109,7 @@ export default function TenantSettings() {
   // first AVAILABLE_LIMIT users (by email) are listed instead of
   // downloading the whole users table; typing a term narrows the list
   // server-side via /api/stjorna/users/search (superuser substring
-  // match). TenantSettings is PB-admin only (gated in onMount).
+  // match). TenantSettings is PB-admin only (gated in onSettled).
   const AVAILABLE_LIMIT = 200;
   let availableSeq = 0;
   const loadAvailableUsers = async () => {
@@ -141,7 +141,8 @@ export default function TenantSettings() {
     }
   };
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -190,7 +191,8 @@ export default function TenantSettings() {
     }
 
     await loadTenantUsers();
-  });
+  })();
+});
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();

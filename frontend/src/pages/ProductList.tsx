@@ -1,4 +1,4 @@
-import { createSignal, createResource, createMemo, Show, onMount, For } from 'solid-js';
+import { createSignal, createResource, createMemo, Show, onSettled, For } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import Table, { Column } from '~/components/ui/Table';
 import { pb, tenantFilter, toSortExpr } from '~/services/pocketbase';
@@ -40,7 +40,8 @@ async function fetchCategories() {
 export default function ProductList() {
   const navigate = useNavigate();
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -49,10 +50,11 @@ export default function ProductList() {
       navigate('/', { replace: true });
       return;
     }
-  });
+  })();
+});
 
   let searchInputRef: HTMLInputElement | undefined;
-  onMount(() => searchInputRef?.focus());
+  onSettled(() => searchInputRef?.focus());
 
   const [page, setPage] = createSignal(1);
   const [sortKey, setSortKey] = createSignal('sort_order');

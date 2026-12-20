@@ -1,4 +1,4 @@
-import { createSignal, createResource, For, Show, onMount } from 'solid-js';
+import { createSignal, createResource, For, Show, onSettled } from 'solid-js';
 import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -79,7 +79,8 @@ export default function ProductEdit() {
 
   let dragSourceIndex: number | null = null;
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -138,7 +139,8 @@ export default function ProductEdit() {
     }
     setLoading(false);
     setMediaLoading(false);
-  });
+  })();
+});
 
   const handleNameChange = (name: string) => {
     setFormData(d => ({
@@ -421,7 +423,7 @@ export default function ProductEdit() {
                   {(m, i) => (
                     <div
                       data-testid={`prod-selected-media-${m.id}`}
-                      draggable={true}
+                      draggable="true"
                       onDragStart={(e) => handleDragStart(i())(e)}
                       onDragOver={(e) => handleDragOver(i())(e)}
                       onDragLeave={handleDragLeave}

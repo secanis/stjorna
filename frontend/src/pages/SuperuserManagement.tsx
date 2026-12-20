@@ -1,4 +1,4 @@
-import { createSignal, createResource, Show, onMount, createMemo } from 'solid-js';
+import { createSignal, createResource, Show, onSettled, createMemo } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -38,7 +38,8 @@ export default function SuperuserManagement() {
   const navigate = useNavigate();
   const [initialized, setInitialized] = createSignal(false);
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     setInitialized(true);
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
@@ -47,7 +48,8 @@ export default function SuperuserManagement() {
     if (!authStore.isPBAdmin) {
       navigate('/', { replace: true });
     }
-  });
+  })();
+});
 
   const [superusers, { refetch }] = createResource(
     () => initialized(),

@@ -1,4 +1,4 @@
-import { createSignal, createResource, createMemo, For, Show, onMount } from 'solid-js';
+import { createSignal, createResource, createMemo, For, Show, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { History, Filter, X, RefreshCw } from '@lucide/solid';
 import Table from '~/components/ui/Table';
@@ -36,7 +36,8 @@ export default function Activities() {
   const [to, setTo] = createSignal<string>('');
   const [nameFilter, setNameFilter] = createSignal<string>('');
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -44,7 +45,8 @@ export default function Activities() {
     // Default: nothing selected = "all types the viewer can see"
     setTypes([]);
     setActions([]);
-  });
+  })();
+});
 
   // tenantStore.version keeps the activity feed in step with tenant
   // switches — fetchActivity reads getCurrentTenant() for non-admin
@@ -84,7 +86,7 @@ export default function Activities() {
     setNameFilter('');
   };
 
-  // Read PB admin status reactively: authStore.init() runs inside onMount
+  // Read PB admin status reactively: authStore.init() runs inside onSettled
   // and flips isPBAdmin true *after* the component body has already
   // finished evaluating. A plain `const columns = activityColumns()`
   // would snapshot the false value and never add the Tenant column
@@ -134,7 +136,7 @@ export default function Activities() {
                     <button
                       type="button"
                       onClick={() => toggleType(t)}
-                      classList={{
+                      class={{
                         'px-2.5 py-1 rounded text-xs font-medium transition-colors': true,
                         [ENTITY_TYPE_COLORS[t]]: isOn(),
                         'text-white': isOn(),
@@ -159,7 +161,7 @@ export default function Activities() {
                     <button
                       type="button"
                       onClick={() => toggleAction(a)}
-                      classList={{
+                      class={{
                         'px-2.5 py-1 rounded text-xs font-medium transition-colors': true,
                         'bg-blue-600 text-white': isOn(),
                         'bg-gray-50 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600': !isOn(),

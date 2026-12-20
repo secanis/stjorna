@@ -52,7 +52,7 @@ export function ActiveBadge(props: ActiveBadgeProps): JSX.Element {
         <span
           role="status"
           aria-label={ariaLabel()}
-          classList={{
+          class={{
             'inline-flex items-center gap-1 rounded font-medium': true,
             'px-2 py-1 text-xs': size() === 'sm',
             'px-3 py-1 text-sm': size() === 'md',
@@ -70,10 +70,10 @@ export function ActiveBadge(props: ActiveBadgeProps): JSX.Element {
       <button
         type="button"
         onClick={() => { if (!props.disabled) props.onClick?.(); }}
-        aria-pressed={props.active}
+        aria-pressed={props.active ? 'true' : 'false'}
         aria-label={ariaLabel()}
         disabled={props.disabled}
-        classList={{
+        class={{
           'inline-flex items-center gap-1 rounded font-medium transition-colors': true,
           'px-2 py-1 text-xs': size() === 'sm',
           'px-3 py-1 text-sm': size() === 'md',

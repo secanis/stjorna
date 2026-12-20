@@ -1,4 +1,4 @@
-import { createSignal, Show, onMount } from 'solid-js';
+import { createSignal, Show, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -48,7 +48,8 @@ export default function SmtpSettings() {
   const [testError, setTestError] = createSignal('');
   const [testSuccess, setTestSuccess] = createSignal('');
 
-  onMount(async () => {
+  onSettled(() => {
+  void (async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -79,7 +80,8 @@ export default function SmtpSettings() {
     } finally {
       setLoading(false);
     }
-  });
+  })();
+});
 
   const showSuccess = (msg: string) => {
     setSuccess(msg);

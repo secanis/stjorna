@@ -103,7 +103,7 @@ export default function ImageCropperComponent(props: ImageCropperProps) {
           <ImageCropper.Image
             src={props.src}
             alt={props.filename}
-            crossOrigin="anonymous"
+            crossorigin="anonymous"
             class="max-w-full max-h-full"
             onLoad={handleLoad}
             onError={handleError}

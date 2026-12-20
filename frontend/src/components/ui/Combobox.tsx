@@ -1,4 +1,4 @@
-import { createSignal, createMemo, For, Show, onMount, onCleanup } from 'solid-js';
+import { createSignal, createMemo, For, Show, onSettled } from 'solid-js';
 import type { JSX } from '@solidjs/web';
 import { Portal } from '@solidjs/web';
 import { ChevronDown, X } from '@lucide/solid';
@@ -169,15 +169,15 @@ export default function Combobox(props: ComboboxProps) {
     updatePosition();
   };
 
-  onMount(() => {
+  onSettled(() => {
     document.addEventListener('mousedown', onDocumentClick);
     window.addEventListener('scroll', onScrollOrResize, true);
     window.addEventListener('resize', onScrollOrResize);
-  });
-  onCleanup(() => {
-    document.removeEventListener('mousedown', onDocumentClick);
-    window.removeEventListener('scroll', onScrollOrResize, true);
-    window.removeEventListener('resize', onScrollOrResize);
+    return () => {
+      document.removeEventListener('mousedown', onDocumentClick);
+      window.removeEventListener('scroll', onScrollOrResize, true);
+      window.removeEventListener('resize', onScrollOrResize);
+    };
   });
 
   const renderOption = () => props.renderOption ?? defaultHighlight;
@@ -206,7 +206,7 @@ export default function Combobox(props: ComboboxProps) {
           <Show when={showClear()}>
             <button
               type="button"
-              tabIndex={-1}
+              tabindex={-1}
               onClick={(e) => { e.stopPropagation(); pick(''); }}
               class="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:text-white p-1"
               title={i18nStore.t('common.clearSelection')}
@@ -217,7 +217,7 @@ export default function Combobox(props: ComboboxProps) {
           </Show>
           <button
             type="button"
-            tabIndex={-1}
+            tabindex={-1}
             disabled={props.disabled}
             onClick={(e) => { e.stopPropagation(); open() ? closeDropdown() : openDropdown(); focusInput(); }}
             class="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:text-white p-1 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -252,9 +252,9 @@ export default function Combobox(props: ComboboxProps) {
               {(opt, i) => (
                 <li
                   role="option"
-                  aria-selected={props.value === opt.value}
+                  aria-selected={props.value === opt.value ? 'true' : 'false'}
                   data-testid={props.testId ? `${props.testId}-option-${opt.value || 'none'}` : undefined}
-                  classList={{
+                  class={{
                     'px-3 py-2 cursor-pointer text-sm': true,
                     'bg-blue-600 text-gray-900 dark:text-white': i() === activeIdx(),
                     'text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700': i() !== activeIdx(),
