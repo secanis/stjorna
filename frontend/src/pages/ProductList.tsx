@@ -1,4 +1,5 @@
-import { createSignal, createMemo, Show, onSettled, For, Loading, refresh } from 'solid-js';
+import { createSignal, createMemo, Show, onSettled, For, Loading, Errored, refresh } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
 import { useNavigate } from '@solidjs/router';
 import Table, { Column } from '~/components/ui/Table';
 import { pb, tenantFilter, toSortExpr } from '~/services/pocketbase';
@@ -68,7 +69,12 @@ export default function ProductList() {
   const categories = createMemo(
     async () => {
       void tenantStore.version;
-      return (await fetchCategories()).items;
+      try {
+        return (await fetchCategories()).items;
+      } catch (e: unknown) {
+        console.warn('[ProductList] failed to load categories:', errorMessage(e));
+        return [] as Category[];
+      }
     },
     { loadingValue: [] as Category[] },
   );
@@ -273,8 +279,9 @@ export default function ProductList() {
         </div>
       </div>
 
-      <Loading on={dataKey()} fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('products.loading')}</div>}>
-        <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
+      <Errored fallback={(err) => <LoadError error={err()} />}>
+        <Loading on={dataKey()} fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('products.loading')}</div>}>
+          <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
           <Table
             columns={columns()}
             data={(data().items || []) as unknown as Record<string, unknown>[]}
@@ -307,7 +314,8 @@ export default function ProductList() {
             </button>
           </div>
         </Show>
-      </Loading>
+        </Loading>
+      </Errored>
     </div>
   );
 }

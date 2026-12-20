@@ -1,4 +1,5 @@
-import { createSignal, createMemo, For, Show, onSettled, Loading } from 'solid-js';
+import { createSignal, createMemo, For, Show, onSettled, Loading, Errored } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
 import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { ClientResponseError } from 'pocketbase';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
@@ -56,7 +57,12 @@ export default function CategoryEdit() {
   const labelOptions = createMemo(
     async () => {
       void tenantStore.version;
-      return fetchLabelOptions();
+      try {
+        return await fetchLabelOptions();
+      } catch (e: unknown) {
+        console.warn('[CategoryEdit] failed to load labels:', errorMessage(e));
+        return [] as string[];
+      }
     },
     { loadingValue: [] as string[] },
   );
@@ -301,14 +307,15 @@ export default function CategoryEdit() {
           </div>
 
           <div>
-            <Loading
-              fallback={
-                <div class="flex items-center gap-2 text-gray-500 dark:text-gray-400 text-sm py-4">
-                  <div class="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-blue-500 rounded-full animate-spin" />
-                  {i18nStore.t('categories.loadingMediaLibrary')}
-                </div>
-              }
-            >
+            <Errored fallback={(err) => <LoadError error={err()} />}>
+              <Loading
+                fallback={
+                  <div class="flex items-center gap-2 text-gray-500 dark:text-gray-400 text-sm py-4">
+                    <div class="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-blue-500 rounded-full animate-spin" />
+                    {i18nStore.t('categories.loadingMediaLibrary')}
+                  </div>
+                }
+              >
             <div class="flex items-center justify-between mb-2">
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">{i18nStore.t('common.media')}</label>
               <Show when={selectedMedia()}>
@@ -444,7 +451,8 @@ export default function CategoryEdit() {
                 {i18nStore.t('categories.noMediaYet')} <a href="/media/new" class="text-blue-600 dark:text-blue-400 hover:underline">{i18nStore.t('categories.uploadFirst')}</a> {i18nStore.t('categories.first')}
               </p>
             </Show>
-            </Loading>
+              </Loading>
+            </Errored>
           </div>
 
           <div class="flex gap-3 pt-2">

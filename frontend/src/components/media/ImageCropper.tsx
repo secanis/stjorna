@@ -1,4 +1,5 @@
 import { createSignal, createMemo, Show, For, onCleanup, onSettled } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import {
   Crop,
   RotateCcw,
@@ -14,6 +15,18 @@ import {
 import clsx from 'clsx';
 import { i18nStore } from '~/i18n';
 import { errorMessage } from '~/utils/errors';
+import {
+  fitImageRect,
+  clampPan,
+  visibleBounds,
+  fitCrop,
+  constrainCrop,
+  moveCrop,
+  resizeCrop,
+  cropToImagePixels,
+  type Rect,
+  type ResizeHandle,
+} from './cropperGeometry';
 
 interface AspectRatioOption {
   label: string;
@@ -29,47 +42,30 @@ const ASPECT_RATIOS: AspectRatioOption[] = [
   { label: '3:4', value: 3 / 4 },
 ];
 
-type HandlePosition = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+const HANDLE_POSITIONS: ResizeHandle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 
-const HANDLE_POSITIONS: HandlePosition[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
-
-const HANDLE_STYLES: Record<HandlePosition, string> = {
-  nw: 'left:-8px;top:-8px;cursor:nwse-resize',
-  n: 'left:50%;top:-8px;transform:translateX(-50%);cursor:ns-resize',
-  ne: 'right:-8px;top:-8px;cursor:nesw-resize',
-  e: 'right:-8px;top:50%;transform:translateY(-50%);cursor:ew-resize',
-  se: 'right:-8px;bottom:-8px;cursor:nwse-resize',
-  s: 'left:50%;bottom:-8px;transform:translateX(-50%);cursor:ns-resize',
-  sw: 'left:-8px;bottom:-8px;cursor:nesw-resize',
-  w: 'left:-8px;top:50%;transform:translateY(-50%);cursor:ew-resize',
+const HANDLE_STYLES: Record<ResizeHandle, JSX.CSSProperties> = {
+  nw: { left: '-8px', top: '-8px', cursor: 'nwse-resize', 'touch-action': 'none' },
+  n: { left: '50%', top: '-8px', transform: 'translateX(-50%)', cursor: 'ns-resize', 'touch-action': 'none' },
+  ne: { right: '-8px', top: '-8px', cursor: 'nesw-resize', 'touch-action': 'none' },
+  e: { right: '-8px', top: '50%', transform: 'translateY(-50%)', cursor: 'ew-resize', 'touch-action': 'none' },
+  se: { right: '-8px', bottom: '-8px', cursor: 'nwse-resize', 'touch-action': 'none' },
+  s: { left: '50%', bottom: '-8px', transform: 'translateX(-50%)', cursor: 'ns-resize', 'touch-action': 'none' },
+  sw: { left: '-8px', bottom: '-8px', cursor: 'nesw-resize', 'touch-action': 'none' },
+  w: { left: '-8px', top: '50%', transform: 'translateY(-50%)', cursor: 'ew-resize', 'touch-action': 'none' },
 };
 
-interface CropRect {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
+type DragMode = 'move' | 'pan' | ResizeHandle;
 
 interface DragState {
-  mode: 'move' | HandlePosition;
+  mode: DragMode;
   startX: number;
   startY: number;
-  crop: CropRect;
+  crop: Rect;
+  pan: { x: number; y: number };
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-
-function cropForAspect(aspect: number | undefined, orientedW: number, orientedH: number): CropRect {
-  if (!aspect || !orientedW || !orientedH) return { x: 0, y: 0, w: 1, h: 1 };
-  const imageAspect = orientedW / orientedH;
-  if (imageAspect > aspect) {
-    const w = (aspect * orientedH) / orientedW;
-    return { x: (1 - w) / 2, y: 0, w, h: 1 };
-  }
-  const h = orientedW / (aspect * orientedH);
-  return { x: 0, y: (1 - h) / 2, w: 1, h };
-}
 
 export interface ImageCropperProps {
   src: string;
@@ -93,53 +89,39 @@ export default function ImageCropperComponent(props: ImageCropperProps) {
   const [flipH, setFlipH] = createSignal(false);
   const [flipV, setFlipV] = createSignal(false);
   const [zoom, setZoom] = createSignal(1);
-  const [crop, setCrop] = createSignal<CropRect>({ x: 0, y: 0, w: 1, h: 1 });
+  const [pan, setPan] = createSignal({ x: 0, y: 0 });
+  const [crop, setCrop] = createSignal<Rect>({ x: 0, y: 0, w: 0, h: 0 });
 
   let viewportRef: HTMLDivElement | undefined;
   let imgRef: HTMLImageElement | undefined;
   let drag: DragState | null = null;
 
-  const orientedSize = createMemo(() => {
-    const { w, h } = naturalSize();
-    return rotation() % 180 === 0 ? { w, h } : { w: h, h: w };
-  });
-
   const layout = createMemo(() => {
     const { w: nw, h: nh } = naturalSize();
-    const { w: ow, h: oh } = orientedSize();
-    const { w: vw, h: vh } = viewportSize();
-    if (!imageLoaded() || !nw || !nh || !ow || !oh || !vw || !vh) {
-      return { baseW: 0, baseH: 0, bboxLeft: 0, bboxTop: 0, bboxW: 0, bboxH: 0 };
-    }
-    const fit = Math.min(vw / ow, vh / oh);
-    const scale = fit * zoom();
-    const baseW = nw * scale;
-    const baseH = nh * scale;
-    const bboxW = ow * scale;
-    const bboxH = oh * scale;
-    return {
-      baseW,
-      baseH,
-      bboxLeft: (vw - bboxW) / 2,
-      bboxTop: (vh - bboxH) / 2,
-      bboxW,
-      bboxH,
-    };
+    const vp = viewportSize();
+    const imageRect = fitImageRect(nw, nh, rotation(), zoom(), pan(), vp);
+    const bounds = visibleBounds(imageRect, vp);
+    const baseW = rotation() % 180 === 0 ? imageRect.w : imageRect.h;
+    const baseH = rotation() % 180 === 0 ? imageRect.h : imageRect.w;
+    return { imageRect, bounds, baseW, baseH };
   });
 
   const selectionStyle = createMemo(() => {
-    const l = layout();
     const c = crop();
-    return `left:${l.bboxLeft + c.x * l.bboxW}px;top:${l.bboxTop + c.y * l.bboxH}px;width:${c.w * l.bboxW}px;height:${c.h * l.bboxH}px;touch-action:none`;
+    return `left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px;touch-action:none`;
   });
 
   const imageStyle = createMemo(() => {
     const l = layout();
     if (!imageLoaded() || !l.baseW) return 'max-width:100%;max-height:100%';
+    const vp = viewportSize();
+    const p = pan();
+    const cx = vp.w / 2 + p.x;
+    const cy = vp.h / 2 + p.y;
     return [
       'position:absolute',
-      'left:50%',
-      'top:50%',
+      `left:${cx}px`,
+      `top:${cy}px`,
       `width:${l.baseW}px`,
       `height:${l.baseH}px`,
       'max-width:none',
@@ -177,14 +159,20 @@ export default function ImageCropperComponent(props: ImageCropperProps) {
   const handleLoad = (img: HTMLImageElement) => {
     const nw = img.naturalWidth;
     const nh = img.naturalHeight;
+    const vw = viewportRef?.clientWidth ?? 0;
+    const vh = viewportRef?.clientHeight ?? 0;
+    const vp = { w: vw, h: vh };
     setNaturalSize({ w: nw, h: nh });
-    const r = rotation();
-    const ow = r % 180 === 0 ? nw : nh;
-    const oh = r % 180 === 0 ? nh : nw;
-    setCrop(cropForAspect(aspectRatio(), ow, oh));
+    setViewportSize(vp);
+    setRotation(0);
+    setFlipH(false);
+    setFlipV(false);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    const imageRect = fitImageRect(nw, nh, 0, 1, { x: 0, y: 0 }, vp);
+    setCrop(fitCrop(visibleBounds(imageRect, vp), aspectRatio()));
     setImageLoaded(true);
     setImageError(null);
-    measureViewport();
     props.onReadyChange?.(true);
   };
 
@@ -194,144 +182,98 @@ export default function ImageCropperComponent(props: ImageCropperProps) {
     props.onReadyChange?.(false);
   };
 
-  const startDrag = (e: PointerEvent, mode: 'move' | HandlePosition) => {
+  const startDrag = (e: PointerEvent, mode: DragMode) => {
     if (toolbarDisabled()) return;
+    if (mode === 'move' && (layout().bounds.w <= 0 || layout().bounds.h <= 0)) return;
     e.preventDefault();
     e.stopPropagation();
-    drag = { mode, startX: e.clientX, startY: e.clientY, crop: { ...crop() } };
+    drag = {
+      mode,
+      startX: e.clientX,
+      startY: e.clientY,
+      crop: { ...crop() },
+      pan: { ...pan() },
+    };
     window.addEventListener('pointermove', onDragMove);
     window.addEventListener('pointerup', stopDrag);
     window.addEventListener('pointercancel', stopDrag);
   };
 
-  const enforceAspect = (raw: CropRect, mode: 'move' | HandlePosition, start: CropRect): CropRect => {
-    const aspect = aspectRatio();
-    if (!aspect || mode === 'move') return raw;
-    const { w: ow, h: oh } = orientedSize();
-    if (!ow || !oh) return raw;
-    const minSize = 0.02;
-    const pixelRatioFactor = ow / oh;
-
-    let { x, y, w, h } = raw;
-
-    if (mode === 'e' || mode === 'w') {
-      h = (w * pixelRatioFactor) / aspect;
-      if (mode === 'w') {
-        x = start.x + start.w - w;
-      }
-      const centerY = start.y + start.h / 2;
-      y = centerY - h / 2;
-    } else if (mode === 'n' || mode === 's') {
-      w = (h * aspect) / pixelRatioFactor;
-      const centerX = start.x + start.w / 2;
-      x = centerX - w / 2;
-      if (mode === 'n') {
-        y = start.y + start.h - h;
-      }
-    } else {
-      const useWidth = Math.abs(w - start.w) >= Math.abs(h - start.h);
-      if (useWidth) {
-        h = (w * pixelRatioFactor) / aspect;
-      } else {
-        w = (h * aspect) / pixelRatioFactor;
-      }
-      if (mode.includes('w')) x = start.x + start.w - w;
-      if (mode.includes('n')) y = start.y + start.h - h;
-    }
-
-    // Clamp while keeping the desired aspect ratio where possible.
-    w = clamp(w, minSize, 1);
-    h = clamp(h, minSize, 1);
-    x = clamp(x, 0, 1 - w);
-    y = clamp(y, 0, 1 - h);
-    return { x, y, w, h };
-  };
-
   function onDragMove(e: PointerEvent) {
     if (!drag) return;
-    const l = layout();
-    if (!l.bboxW || !l.bboxH) return;
-    const dx = (e.clientX - drag.startX) / l.bboxW;
-    const dy = (e.clientY - drag.startY) / l.bboxH;
-    const start = drag.crop;
-    const minSize = 0.02;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
 
-    if (drag.mode === 'move') {
-      setCrop({
-        x: clamp(start.x + dx, 0, 1 - start.w),
-        y: clamp(start.y + dy, 0, 1 - start.h),
-        w: start.w,
-        h: start.h,
-      });
-      setProcessingError(null);
+    if (drag.mode === 'pan') {
+      const next = { x: drag.pan.x + dx, y: drag.pan.y + dy };
+      setPan(clampPan(next, naturalSize().w, naturalSize().h, rotation(), zoom(), viewportSize()));
       return;
     }
 
-    let x = start.x;
-    let y = start.y;
-    let w = start.w;
-    let h = start.h;
-    const mode = drag.mode;
-
-    if (mode.includes('e')) w = clamp(start.w + dx, minSize, 1 - start.x);
-    if (mode.includes('s')) h = clamp(start.h + dy, minSize, 1 - start.y);
-    if (mode.includes('w')) {
-      const right = start.x + start.w;
-      x = clamp(start.x + dx, 0, right - minSize);
-      w = right - x;
+    const bounds = layout().bounds;
+    if (drag.mode === 'move') {
+      setCrop(moveCrop(drag.crop, dx, dy, bounds));
+    } else {
+      setCrop(resizeCrop(drag.crop, drag.mode, dx, dy, bounds, aspectRatio()));
     }
-    if (mode.includes('n')) {
-      const bottom = start.y + start.h;
-      y = clamp(start.y + dy, 0, bottom - minSize);
-      h = bottom - y;
-    }
-
-    setCrop(enforceAspect({ x, y, w, h }, mode, start));
     setProcessingError(null);
   }
+
+  const updateCropForTransform = (
+    nextRotation: 0 | 90 | 180 | 270,
+    nextZoom: number,
+    nextPan: { x: number; y: number },
+  ) => {
+    const { w: nw, h: nh } = naturalSize();
+    const vp = viewportSize();
+    const clampedPan = clampPan(nextPan, nw, nh, nextRotation, nextZoom, vp);
+    setPan(clampedPan);
+    const imageRect = fitImageRect(nw, nh, nextRotation, nextZoom, clampedPan, vp);
+    setCrop(constrainCrop(crop(), visibleBounds(imageRect, vp)));
+  };
 
   const rotateBy = (deg: 90 | -90) => {
     const next = ((rotation() + deg + 360) % 360) as 0 | 90 | 180 | 270;
     setRotation(next);
-    setCrop((c) => {
-      if (deg === 90) return { x: 1 - (c.y + c.h), y: c.x, w: c.h, h: c.w };
-      return { x: c.y, y: 1 - (c.x + c.w), w: c.h, h: c.w };
-    });
+    updateCropForTransform(next, zoom(), pan());
     setProcessingError(null);
   };
 
   const flipHorizontally = () => {
     setFlipH((v) => !v);
-    setCrop((c) => ({ ...c, x: 1 - (c.x + c.w) }));
     setProcessingError(null);
   };
 
   const flipVertically = () => {
     setFlipV((v) => !v);
-    setCrop((c) => ({ ...c, y: 1 - (c.y + c.h) }));
     setProcessingError(null);
   };
 
   const zoomBy = (delta: number) => {
-    setZoom((z) => clamp(Math.round((z + delta) * 100) / 100, 0.2, 3));
+    const next = clamp(Math.round((zoom() + delta) * 100) / 100, 1, 4);
+    if (next === zoom()) return;
+    setZoom(next);
+    updateCropForTransform(rotation(), next, pan());
     setProcessingError(null);
   };
 
   const reset = () => {
+    const { w: nw, h: nh } = naturalSize();
+    const vp = viewportSize();
     setRotation(0);
     setFlipH(false);
     setFlipV(false);
     setZoom(1);
-    const { w: nw, h: nh } = naturalSize();
-    setCrop(cropForAspect(aspectRatio(), nw, nh));
+    setPan({ x: 0, y: 0 });
+    const imageRect = fitImageRect(nw, nh, 0, 1, { x: 0, y: 0 }, vp);
+    setCrop(fitCrop(visibleBounds(imageRect, vp), aspectRatio()));
     setProcessingError(null);
   };
 
   const chooseAspect = (value: number | undefined) => {
     setAspectRatio(value);
     if (imageLoaded()) {
-      const { w: ow, h: oh } = orientedSize();
-      setCrop(cropForAspect(value, ow, oh));
+      setCrop(fitCrop(layout().bounds, value));
     }
     setProcessingError(null);
   };
@@ -355,17 +297,13 @@ export default function ImageCropperComponent(props: ImageCropperProps) {
     fullCtx.scale(flipH() ? -1 : 1, flipV() ? -1 : 1);
     fullCtx.drawImage(img, -nw / 2, -nh / 2, nw, nh);
 
-    const c = crop();
-    const sx = Math.round(c.x * ow);
-    const sy = Math.round(c.y * oh);
-    const sw = Math.max(1, Math.round(c.w * ow));
-    const sh = Math.max(1, Math.round(c.h * oh));
+    const px = cropToImagePixels(crop(), layout().imageRect, ow, oh);
     const out = document.createElement('canvas');
-    out.width = sw;
-    out.height = sh;
+    out.width = px.w;
+    out.height = px.h;
     const outCtx = out.getContext('2d');
     if (!outCtx) throw new Error(i18nStore.t('imageCropper.couldNotGenerate'));
-    outCtx.drawImage(full, sx, sy, sw, sh, 0, 0, sw, sh);
+    outCtx.drawImage(full, px.x, px.y, px.w, px.h, 0, 0, px.w, px.h);
 
     const mime = props.mimeType || 'image/png';
     return await new Promise<Blob>((resolve, reject) => {
@@ -405,6 +343,7 @@ export default function ImageCropperComponent(props: ImageCropperProps) {
       <div
         ref={viewportRef}
         class="flex-1 min-h-0 bg-gray-900 rounded-t-lg overflow-hidden relative flex items-center justify-center"
+        onPointerDown={(e) => startDrag(e, 'pan')}
       >
         <img
           ref={imgRef}
@@ -420,7 +359,7 @@ export default function ImageCropperComponent(props: ImageCropperProps) {
           onError={handleError}
         />
 
-        <Show when={imageLoaded() && layout().bboxW > 0}>
+        <Show when={imageLoaded() && crop().w > 0 && crop().h > 0}>
           <div
             data-part="selection"
             class="absolute border-2 border-dashed border-white/90 shadow-lg cursor-move"
@@ -437,7 +376,7 @@ export default function ImageCropperComponent(props: ImageCropperProps) {
                   data-part="handle"
                   data-position={pos}
                   class="absolute w-4 h-4 bg-white border-2 border-blue-600 rounded-sm shadow"
-                  style={`${HANDLE_STYLES[pos]};touch-action:none`}
+                  style={HANDLE_STYLES[pos]}
                   onPointerDown={(e) => startDrag(e, pos)}
                 />
               )}
@@ -528,7 +467,7 @@ export default function ImageCropperComponent(props: ImageCropperProps) {
           <button
             type="button"
             onClick={() => zoomBy(-0.1)}
-            disabled={toolbarDisabled()}
+            disabled={toolbarDisabled() || zoom() <= 1}
             class={iconButtonClass}
             title={i18nStore.t('imageCropper.zoomOut')}
           >
@@ -537,7 +476,7 @@ export default function ImageCropperComponent(props: ImageCropperProps) {
           <button
             type="button"
             onClick={() => zoomBy(0.1)}
-            disabled={toolbarDisabled()}
+            disabled={toolbarDisabled() || zoom() >= 4}
             class={iconButtonClass}
             title={i18nStore.t('imageCropper.zoomIn')}
           >

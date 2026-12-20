@@ -1,4 +1,5 @@
-import { createSignal, createMemo, Show, onSettled, Loading } from 'solid-js';
+import { createSignal, createMemo, Show, onSettled, Loading, Errored } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
 import { useNavigate } from '@solidjs/router';
 import { Settings, BarChart3 } from '@lucide/solid';
 import { pb } from '~/services/pocketbase';
@@ -104,28 +105,30 @@ export default function TenantList() {
         when={initialized()}
         fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('tenants.loading')}</div>}
       >
-        <Loading fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('tenants.loading')}</div>}>
-          <Show
-            when={data()}
-            fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('tenants.loading')}</div>}
-          >
-            {(list) => (
-              <>
-                <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
-                  <Table
-                    columns={columns()}
-                    data={(list().items || []) as unknown as Record<string, unknown>[]}
-                    onRowClick={(row) => handleSettings(String(row.id))}
-                    emptyMessage={i18nStore.t('tenants.empty')}
-                  />
-                </div>
-                <p class="text-gray-600 dark:text-gray-500 text-sm">
-                  {i18nStore.t('tenants.total', { n: list().totalItems || 0 })}
-                </p>
-              </>
-            )}
-          </Show>
-        </Loading>
+        <Errored fallback={(err) => <LoadError error={err()} />}>
+          <Loading fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('tenants.loading')}</div>}>
+            <Show
+              when={data()}
+              fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('tenants.loading')}</div>}
+            >
+              {(list) => (
+                <>
+                  <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
+                    <Table
+                      columns={columns()}
+                      data={(list().items || []) as unknown as Record<string, unknown>[]}
+                      onRowClick={(row) => handleSettings(String(row.id))}
+                      emptyMessage={i18nStore.t('tenants.empty')}
+                    />
+                  </div>
+                  <p class="text-gray-600 dark:text-gray-500 text-sm">
+                    {i18nStore.t('tenants.total', { n: list().totalItems || 0 })}
+                  </p>
+                </>
+              )}
+            </Show>
+          </Loading>
+        </Errored>
       </Show>
     </div>
   );

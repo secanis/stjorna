@@ -1,4 +1,5 @@
-import { createSignal, createMemo, For, Show, onSettled, Loading } from 'solid-js';
+import { createSignal, createMemo, For, Show, onSettled, Loading, Errored } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
 import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -66,7 +67,14 @@ export default function ProductEdit() {
   const [dragOverIndex, setDragOverIndex] = createSignal<number | null>(null);
 
   const categories = createMemo(
-    async () => (await fetchCategories()).items,
+    async () => {
+      try {
+        return (await fetchCategories()).items;
+      } catch (e: unknown) {
+        console.warn('[ProductEdit] failed to load categories:', errorMessage(e));
+        return [] as Category[];
+      }
+    },
     { loadingValue: [] as Category[] },
   );
   const media = createMemo(() => fetchMedia());
@@ -74,7 +82,12 @@ export default function ProductEdit() {
   const labelOptions = createMemo(
     async () => {
       void tenantStore.version;
-      return fetchLabelOptions();
+      try {
+        return await fetchLabelOptions();
+      } catch (e: unknown) {
+        console.warn('[ProductEdit] failed to load labels:', errorMessage(e));
+        return [] as string[];
+      }
     },
     { loadingValue: [] as string[] },
   );
@@ -458,14 +471,15 @@ export default function ProductEdit() {
             </Show>
 
             <Show when={!mediaLoading()}>
-              <Loading
-                fallback={
-                  <div class="flex items-center gap-2 text-gray-500 dark:text-gray-400 text-sm py-4">
-                    <div class="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-blue-500 rounded-full animate-spin" />
-                    {i18nStore.t('products.loadingMedia')}
-                  </div>
-                }
-              >
+              <Errored fallback={(err) => <LoadError error={err()} />}>
+                <Loading
+                  fallback={
+                    <div class="flex items-center gap-2 text-gray-500 dark:text-gray-400 text-sm py-4">
+                      <div class="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-blue-500 rounded-full animate-spin" />
+                      {i18nStore.t('products.loadingMedia')}
+                    </div>
+                  }
+                >
               <div>
                 <p class="text-xs text-gray-600 dark:text-gray-500 mb-2">
                   {i18nStore.t('products.pickFromLibrary')}
@@ -527,7 +541,8 @@ export default function ProductEdit() {
                   </div>
                 </Show>
               </div>
-              </Loading>
+                </Loading>
+              </Errored>
             </Show>
           </div>
 

@@ -127,7 +127,7 @@ export default function Catalog() {
                   </div>
                 )}
               >
-                <Loading fallback={<span class="text-xs text-gray-500">loading…</span>}>
+                <Loading on={selected()} fallback={<span class="text-xs text-gray-500">loading…</span>}>
                   <Show when={products().length} fallback={<p class="text-sm text-gray-500 dark:text-gray-400">No products in this category.</p>}>
                     <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
                       <For each={products()}>
@@ -200,10 +200,23 @@ function ProductMedia(props: { product: any }) {
             />
           }
         >
+          {/* Thumbnails don't exist for videos — load the file itself.
+              PB returns the original mp4 with the right MIME so the
+              browser can stream it. controls is mandatory: without it
+              the user has no way to start playback. crossorigin=
+              "anonymous" opts into CORS so ORB doesn't block the
+              cross-origin load from the demo origin. PB sends
+              Access-Control-Allow-Origin: * for /api/files/ so this
+              works as long as the demo origin isn't an exotic one. */}
           <video
             src={fileUrl(list()[0], list()[0].file || list()[0].filename)}
             class="w-full h-full object-cover"
             controls
+            muted
+            playsinline
+            preload="metadata"
+            crossorigin="anonymous"
+            onError={(e) => ((e.currentTarget.style.display = 'none'))}
           />
         </Show>
       </Show>

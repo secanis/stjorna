@@ -1,4 +1,5 @@
-import { createSignal, createMemo, Show, For, onSettled, Loading, refresh } from 'solid-js';
+import { createSignal, createMemo, Show, For, onSettled, Loading, Errored, refresh } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
 import { useNavigate } from '@solidjs/router';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -611,15 +612,17 @@ export default function UserManagement() {
         when={initialized()}
         fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('users.loading')}</div>}
       >
-        <Loading fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('users.loading')}</div>}>
-          <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
-            <Table
-              columns={columns()}
-              data={(users() || []) as unknown as Record<string, unknown>[]}
-              emptyMessage={i18nStore.t('users.empty')}
-            />
-          </div>
-        </Loading>
+        <Errored fallback={(err) => <LoadError error={err()} />}>
+          <Loading fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('users.loading')}</div>}>
+            <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
+              <Table
+                columns={columns()}
+                data={(users() || []) as unknown as Record<string, unknown>[]}
+                emptyMessage={i18nStore.t('users.empty')}
+              />
+            </div>
+          </Loading>
+        </Errored>
       </Show>
     </div>
   );

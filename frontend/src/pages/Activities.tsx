@@ -1,4 +1,5 @@
-import { createSignal, createMemo, For, Show, onSettled, Loading, refresh } from 'solid-js';
+import { createSignal, createMemo, For, Show, onSettled, Loading, Errored, refresh } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
 import { useNavigate } from '@solidjs/router';
 import { History, Filter, X, RefreshCw } from '@lucide/solid';
 import Table from '~/components/ui/Table';
@@ -212,11 +213,12 @@ export default function Activities() {
         </div>
       </div>
 
-      <Loading
-        on={queryKey()}
-        fallback={<div class="p-4 text-gray-500 dark:text-gray-400">{i18nStore.t('activities.loading')}</div>}
-      >
-        <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
+      <Errored fallback={(err) => <LoadError error={err()} />}>
+        <Loading
+          on={queryKey()}
+          fallback={<div class="p-4 text-gray-500 dark:text-gray-400">{i18nStore.t('activities.loading')}</div>}
+        >
+          <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
           <Table
             columns={columns()}
             data={filterEvents(events()) as unknown as Record<string, unknown>[]}
@@ -239,7 +241,8 @@ export default function Activities() {
             {filterEvents(events()).length >= 250 ? i18nStore.t('activities.capped') : ''}.
           </p>
         </Show>
-      </Loading>
+        </Loading>
+      </Errored>
     </div>
   );
 }

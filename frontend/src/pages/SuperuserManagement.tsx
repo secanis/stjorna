@@ -1,4 +1,5 @@
-import { createSignal, Show, onSettled, createMemo, Loading, refresh } from 'solid-js';
+import { createSignal, Show, onSettled, createMemo, Loading, Errored, refresh } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
 import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -315,15 +316,17 @@ export default function SuperuserManagement() {
         when={initialized()}
         fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('superusers.loading')}</div>}
       >
-        <Loading fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('superusers.loading')}</div>}>
-          <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
-            <Table
-              columns={columns()}
-              data={(superusers() || []) as unknown as Record<string, unknown>[]}
-              emptyMessage={i18nStore.t('superusers.empty')}
-            />
-          </div>
-        </Loading>
+        <Errored fallback={(err) => <LoadError error={err()} />}>
+          <Loading fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('superusers.loading')}</div>}>
+            <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
+              <Table
+                columns={columns()}
+                data={(superusers() || []) as unknown as Record<string, unknown>[]}
+                emptyMessage={i18nStore.t('superusers.empty')}
+              />
+            </div>
+          </Loading>
+        </Errored>
       </Show>
     </div>
   );

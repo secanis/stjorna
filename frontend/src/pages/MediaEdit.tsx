@@ -47,7 +47,12 @@ export default function MediaEdit() {
   const suggestions = createMemo(
     async () => {
       void tenantStore.version;
-      return fetchLabelSuggestions();
+      try {
+        return await fetchLabelSuggestions();
+      } catch (e: unknown) {
+        console.warn('[MediaEdit] failed to load labels:', errorMessage(e));
+        return [] as string[];
+      }
     },
     { loadingValue: [] as string[] },
   );

@@ -1,4 +1,5 @@
-import { createSignal, createMemo, Show, For, onSettled, Loading, refresh } from 'solid-js';
+import { createSignal, createMemo, Show, For, onSettled, Loading, Errored, refresh } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
 import { useNavigate } from '@solidjs/router';
 import { FileText, Video, Globe } from '@lucide/solid';
 import Table, { Column } from '~/components/ui/Table';
@@ -70,7 +71,12 @@ export default function MediaList() {
     async () => {
       void tenantStore.version;
       void sidebarStore.version;
-      return fetchLabelOptions();
+      try {
+        return await fetchLabelOptions();
+      } catch (e: unknown) {
+        console.warn('[MediaList] failed to load labels:', errorMessage(e));
+        return [] as string[];
+      }
     },
     { loadingValue: [] as string[] },
   );
@@ -260,8 +266,9 @@ export default function MediaList() {
         </div>
       </div>
 
-      <Loading on={dataKey()} fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('media.loading')}</div>}>
-        <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
+      <Errored fallback={(err) => <LoadError error={err()} />}>
+        <Loading on={dataKey()} fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('media.loading')}</div>}>
+          <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
           <Table
             columns={columns()}
             data={(data().items || []) as unknown as Record<string, unknown>[]}
@@ -294,7 +301,8 @@ export default function MediaList() {
             </button>
           </div>
         </Show>
-      </Loading>
+        </Loading>
+      </Errored>
     </div>
   );
 }

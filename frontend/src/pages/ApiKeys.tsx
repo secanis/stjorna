@@ -67,7 +67,15 @@ export default function ApiKeys() {
 
     const keys = createMemo(async () => (initialized() ? listKeys() : []));
     const tenants = createMemo(
-        async () => (initialized() ? listTenants() : []),
+        async () => {
+            if (!initialized()) return [] as TenantOption[];
+            try {
+                return await listTenants();
+            } catch (e: unknown) {
+                console.warn('[ApiKeys] failed to load tenants:', errorMessage(e));
+                return [] as TenantOption[];
+            }
+        },
         { loadingValue: [] as TenantOption[] },
     );
 
