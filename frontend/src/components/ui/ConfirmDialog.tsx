@@ -1,5 +1,5 @@
 import { Show, createEffect, createSignal, onCleanup, untrack } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Portal } from '@solidjs/web';
 import { i18nStore } from '~/i18n';
 
 /**

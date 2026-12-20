@@ -1,4 +1,5 @@
-import { ParentProps, Show, createEffect, createSignal, onMount } from 'solid-js';
+import { Show, createEffect, createSignal, onMount } from 'solid-js';
+import type { ParentProps } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';

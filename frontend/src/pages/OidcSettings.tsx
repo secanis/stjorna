@@ -4,7 +4,7 @@ import { pb } from '~/services/pocketbase';
 import type { AuthCollectionModel } from 'pocketbase';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
-import { Save, Copy, Check, Info } from 'lucide-solid';
+import { Save, Copy, Check, Info } from '@lucide/solid';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 import DescriptionBlock from '~/components/settings/DescriptionBlock';
 import Combobox from '~/components/ui/Combobox';

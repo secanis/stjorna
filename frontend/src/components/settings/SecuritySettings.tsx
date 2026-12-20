@@ -1,7 +1,8 @@
-import { createSignal, Show, onMount, type JSX } from 'solid-js';
+import { createSignal, Show, onMount } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { pb } from '~/services/pocketbase';
 import { i18nStore } from '~/i18n';
-import { Save, Shield } from 'lucide-solid';
+import { Save, Shield } from '@lucide/solid';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 import { errorMessage } from '~/utils/errors';
 

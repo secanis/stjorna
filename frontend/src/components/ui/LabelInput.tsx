@@ -1,5 +1,5 @@
 import { createSignal, createMemo, For, Show } from 'solid-js';
-import { X } from 'lucide-solid';
+import { X } from '@lucide/solid';
 import { fuzzyScore } from '~/utils/fuzzy';
 import { MAX_LABELS, addLabel, normalizeLabel, removeLabel } from '~/utils/labels';
 import { i18nStore } from '~/i18n';

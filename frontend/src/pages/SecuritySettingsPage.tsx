@@ -1,6 +1,6 @@
 import { onMount } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
-import { Shield } from 'lucide-solid';
+import { Shield } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
 import SecuritySettings from '~/components/settings/SecuritySettings';

@@ -8,7 +8,7 @@ import type { Role } from '~/types';
 import Table, { Column } from '~/components/ui/Table';
 import Combobox from '~/components/ui/Combobox';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
-import { X, ExternalLink, Search, UserPlus } from 'lucide-solid';
+import { X, ExternalLink, Search, UserPlus } from '@lucide/solid';
 import { confirmDialog, alertDialog } from '~/components/ui/ConfirmDialog';
 import { i18nStore } from '~/i18n';
 import { errorMessage } from '~/utils/errors';

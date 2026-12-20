@@ -1,6 +1,6 @@
 import { createSignal, createResource, createMemo, For, Show, onMount } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
-import { History, Filter, X, RefreshCw } from 'lucide-solid';
+import { History, Filter, X, RefreshCw } from '@lucide/solid';
 import Table from '~/components/ui/Table';
 import { authStore } from '~/stores/auth';
 import { tenantStore } from '~/stores/tenant';

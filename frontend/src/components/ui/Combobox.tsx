@@ -1,6 +1,7 @@
-import { createSignal, createMemo, For, Show, onMount, onCleanup, JSX } from 'solid-js';
-import { Portal } from 'solid-js/web';
-import { ChevronDown, X } from 'lucide-solid';
+import { createSignal, createMemo, For, Show, onMount, onCleanup } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Portal } from '@solidjs/web';
+import { ChevronDown, X } from '@lucide/solid';
 import { fuzzyScore } from '~/utils/fuzzy';
 import { i18nStore } from '~/i18n';
 

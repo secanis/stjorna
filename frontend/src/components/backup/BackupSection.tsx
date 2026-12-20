@@ -2,7 +2,7 @@ import { createSignal, Show, For } from 'solid-js';
 import type { ImportResult } from '~/services/backup';
 import { downloadTenantBackup, importBackup } from '~/services/backup';
 import { i18nStore } from '~/i18n';
-import { Download, Upload, FileWarning, CheckCircle2 } from 'lucide-solid';
+import { Download, Upload, FileWarning, CheckCircle2 } from '@lucide/solid';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 
 interface Props {

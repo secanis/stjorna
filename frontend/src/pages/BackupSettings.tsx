@@ -7,7 +7,7 @@ import { errorMessage } from '~/utils/errors';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 import DescriptionBlock from '~/components/settings/DescriptionBlock';
 import Table, { Column } from '~/components/ui/Table';
-import { Database, Plus, Download, Trash2, Save, CalendarClock } from 'lucide-solid';
+import { Database, Plus, Download, Trash2, Save, CalendarClock } from '@lucide/solid';
 import { confirmDialog } from '~/components/ui/ConfirmDialog';
 
 interface Backup {

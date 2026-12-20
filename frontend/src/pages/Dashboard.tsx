@@ -1,7 +1,7 @@
 import { createSignal, Show, createEffect, on, type Component } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { Dynamic } from '@solidjs/web';
 import { A, useNavigate } from '@solidjs/router';
-import { Package, Folder, Image, Users, Building2 } from 'lucide-solid';
+import { Package, Folder, Image, Users, Building2 } from '@lucide/solid';
 import Table from '~/components/ui/Table';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';

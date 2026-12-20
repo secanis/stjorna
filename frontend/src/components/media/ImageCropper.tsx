@@ -12,7 +12,7 @@ import {
   Maximize,
   Check,
   X,
-} from 'lucide-solid';
+} from '@lucide/solid';
 import clsx from 'clsx';
 import { i18nStore } from '~/i18n';
 import { errorMessage } from '~/utils/errors';

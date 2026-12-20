@@ -1,8 +1,8 @@
 import { createSignal, Show, onMount, createEffect, on, For } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
+import { Dynamic } from '@solidjs/web';
 import { useNavigate, useParams, A } from '@solidjs/router';
-import { Package, Folder, Image, Users, HardDrive, Clock, BarChart3, RefreshCw, ArrowLeft } from 'lucide-solid';
-import type { LucideIcon } from 'lucide-solid';
+import { Package, Folder, Image, Users, HardDrive, Clock, BarChart3, RefreshCw, ArrowLeft } from '@lucide/solid';
+import type { LucideIcon } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
 import { fetchTenantStats, type StatsSnapshot, StatsFormatting } from '~/services/stats';
 import { pb } from '~/services/pocketbase';

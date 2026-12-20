@@ -1,5 +1,5 @@
 import { createSignal, onMount, Show, For } from 'solid-js';
-import { Code, Globe, Hash, Calendar, Info } from 'lucide-solid';
+import { Code, Globe, Hash, Calendar, Info } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
 import { errorMessage } from '~/utils/errors';
@@ -44,7 +44,7 @@ const DEPENDENCIES = [
         role: 'frontend',
     },
     {
-        name: 'lucide-solid',
+        name: '@lucide/solid',
         description: 'Icon library (SolidJS bindings for Lucide)',
         license: 'ISC',
         url: 'https://lucide.dev',

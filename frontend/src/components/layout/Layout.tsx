@@ -1,4 +1,5 @@
-import { ParentProps, createEffect } from 'solid-js';
+import { createEffect } from 'solid-js';
+import type { ParentProps } from 'solid-js';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import MfaBanner from './MfaBanner';

@@ -4,7 +4,7 @@ import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
 import { errorMessage } from '~/utils/errors';
-import { Save, Send, Mail } from 'lucide-solid';
+import { Save, Send, Mail } from '@lucide/solid';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 import DescriptionBlock from '~/components/settings/DescriptionBlock';
 

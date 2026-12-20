@@ -19,8 +19,9 @@
  *   ariaLabel   — override the aria-label (default: "Active: Yes/No")
  */
 
-import { JSX, Show } from 'solid-js';
-import { Check, X } from 'lucide-solid';
+import { Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
+import { Check, X } from '@lucide/solid';
 import { i18nStore } from '~/i18n';
 
 export interface ActiveBadgeProps {

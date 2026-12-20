@@ -1,6 +1,6 @@
 import { Show, For, createSignal, createEffect, onCleanup, onMount } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
-import { ChevronDown } from 'lucide-solid';
+import { ChevronDown } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
 import { pb } from '~/services/pocketbase';
 import { i18nStore } from '~/i18n';

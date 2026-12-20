@@ -1,7 +1,7 @@
 import { createSignal, createResource, Show, onMount } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
-import { KeyRound, Copy, Trash2, Plus, AlertTriangle, CheckCircle2 } from 'lucide-solid';
+import { KeyRound, Copy, Trash2, Plus, AlertTriangle, CheckCircle2 } from '@lucide/solid';
 import { pb } from '~/services/pocketbase';
 import { ClientResponseError } from 'pocketbase';
 import { authStore } from '~/stores/auth';

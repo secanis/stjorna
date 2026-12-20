@@ -3,7 +3,7 @@ import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
-import { Save, RefreshCw, Copy, Check } from 'lucide-solid';
+import { Save, RefreshCw, Copy, Check } from '@lucide/solid';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 import DescriptionBlock from '~/components/settings/DescriptionBlock';
 import { errorMessage } from '~/utils/errors';

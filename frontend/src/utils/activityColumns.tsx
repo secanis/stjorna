@@ -9,7 +9,8 @@
  * in one place.
  */
 
-import { JSX, Show } from 'solid-js';
+import { Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { ENTITY_TYPE_COLORS, ACTION_COLORS, ENTITY_TYPE_TEXT_COLORS } from '~/styles/colors';
 import type { Column } from '~/components/ui/Table';
 import type { ActivityType, ActivityAction, ActivityEvent } from '~/utils/activity';

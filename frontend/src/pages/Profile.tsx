@@ -1,6 +1,6 @@
 import { createSignal, Show, onMount, For } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
-import { User, Lock, Sun, Moon, Monitor, Shield, Mail, KeyRound } from 'lucide-solid';
+import { User, Lock, Sun, Moon, Monitor, Shield, Mail, KeyRound } from '@lucide/solid';
 import { pb } from '~/services/pocketbase';
 import type { AuthMethodsList, AuthCollectionModel } from 'pocketbase';
 import { authStore } from '~/stores/auth';

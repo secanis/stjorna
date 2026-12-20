@@ -5,7 +5,7 @@ import { authStore } from '~/stores/auth';
 import { sidebarStore } from '~/stores/sidebar';
 import Table, { Column } from '~/components/ui/Table';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
-import { Shield, Plus, KeyRound, Trash2 } from 'lucide-solid';
+import { Shield, Plus, KeyRound, Trash2 } from '@lucide/solid';
 import { confirmDialog, alertDialog } from '~/components/ui/ConfirmDialog';
 import { i18nStore } from '~/i18n';
 import { errorMessage } from '~/utils/errors';

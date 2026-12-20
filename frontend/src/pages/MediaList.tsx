@@ -1,6 +1,6 @@
 import { createSignal, createResource, createMemo, Show, For, onMount } from 'solid-js';
 import { A, useNavigate } from '@solidjs/router';
-import { FileText, Video, Globe } from 'lucide-solid';
+import { FileText, Video, Globe } from '@lucide/solid';
 import Table, { Column } from '~/components/ui/Table';
 import { i18nStore } from '~/i18n';
 import { pb, tenantFilter, toSortExpr } from '~/services/pocketbase';

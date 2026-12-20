@@ -9,7 +9,7 @@ import type { Tenant, TenantThemeConfig } from '~/types';
 import { parseThemeConfig, buildThemeConfig, asTrimmedString } from '~/utils/themeConfig';
 import { errorMessage } from '~/utils/errors';
 import ThemeConfigFields, { type ThemeFields } from '~/components/tenants/ThemeConfigFields';
-import { ArrowLeft, Save, UserPlus, X, BarChart3 } from 'lucide-solid';
+import { ArrowLeft, Save, UserPlus, X, BarChart3 } from '@lucide/solid';
 import BackupSection from '~/components/backup/BackupSection';
 import Combobox from '~/components/ui/Combobox';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';

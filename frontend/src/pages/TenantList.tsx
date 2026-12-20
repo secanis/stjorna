@@ -1,6 +1,6 @@
 import { createSignal, createResource, createMemo, Show, onMount } from 'solid-js';
 import { A, useNavigate } from '@solidjs/router';
-import { Settings, BarChart3 } from 'lucide-solid';
+import { Settings, BarChart3 } from '@lucide/solid';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
 import Table, { Column } from '~/components/ui/Table';

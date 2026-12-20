@@ -9,7 +9,7 @@ import { tenantStore } from '~/stores/tenant';
 import { getMediaFileUrl } from '~/utils/mediaUrl';
 import { errorMessage } from '~/utils/errors';
 import { collectLabels, normalizeLabels } from '~/utils/labels';
-import { Upload, X, AlertTriangle, Copy, Check, Scissors, Trash2, ExternalLink } from 'lucide-solid';
+import { Upload, X, AlertTriangle, Copy, Check, Scissors, Trash2, ExternalLink } from '@lucide/solid';
 import { ImageCropperModal } from '~/components/media';
 import LabelInput from '~/components/ui/LabelInput';
 import type { Media, Product, Category } from '~/types';

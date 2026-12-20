@@ -7,7 +7,7 @@ import { sidebarStore } from '~/stores/sidebar';
 import { tenantStore } from '~/stores/tenant';
 import MediaThumb from '~/components/media/MediaThumb';
 import ActiveBadge from '~/components/ui/ActiveBadge';
-import { ImageOff } from 'lucide-solid';
+import { ImageOff } from '@lucide/solid';
 import { ENTITY_TYPE_BUTTON_CLASSES } from '~/styles/colors';
 import Combobox from '~/components/ui/Combobox';
 import { confirmDialog, alertDialog } from '~/components/ui/ConfirmDialog';
