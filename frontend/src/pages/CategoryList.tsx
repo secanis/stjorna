@@ -1,4 +1,4 @@
-import { createSignal, createResource, createMemo, Show, onSettled } from 'solid-js';
+import { createSignal, createMemo, Show, onSettled, Loading, refresh } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import Table, { Column } from '~/components/ui/Table';
 import { pb, tenantFilter, toSortExpr } from '~/services/pocketbase';
@@ -61,10 +61,15 @@ export default function CategoryList() {
   // refetches when the active tenant changes — the imperative
   // getCurrentTenant() inside fetchCategories would otherwise
   // read a stale value for a refetch that never fires.
-  const [data, { refetch }] = createResource(
-    () => ({ page: page(), sortKey: sortKey(), sortDir: sortDir(), search: search(), active: activeFilter(), tenantVersion: tenantStore.version }),
-    fetchCategories
-  );
+  const dataKey = () => ({
+    page: page(),
+    sortKey: sortKey(),
+    sortDir: sortDir(),
+    search: search(),
+    active: activeFilter(),
+    tenantVersion: tenantStore.version,
+  });
+  const data = createMemo(() => fetchCategories(dataKey()));
 
   const handleSort = (key: string, dir: 'asc' | 'desc') => {
     setSortKey(key);
@@ -77,7 +82,7 @@ export default function CategoryList() {
     try {
       await pb.collection('categories').delete(id);
       sidebarStore.bump();
-      refetch();
+      await refresh(data);
     } catch (e: unknown) {
       void alertDialog(i18nStore.t('common.failedToDelete', { msg: errorMessage(e) }));
     }
@@ -87,7 +92,7 @@ export default function CategoryList() {
     try {
       await pb.collection('categories').update(id, { active: !currentActive });
       sidebarStore.bump();
-      refetch();
+      await refresh(data);
     } catch (e: unknown) {
       void alertDialog(i18nStore.t('common.failedToUpdate', { msg: errorMessage(e) }));
     }
@@ -209,14 +214,11 @@ export default function CategoryList() {
         </div>
       </div>
 
-      <Show
-        when={!data.loading}
-        fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('categories.loading')}</div>}
-      >
+      <Loading on={dataKey()} fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('categories.loading')}</div>}>
         <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
           <Table
             columns={columns()}
-            data={(data()?.items || []) as unknown as Record<string, unknown>[]}
+            data={(data().items || []) as unknown as Record<string, unknown>[]}
             sortKey={sortKey()}
             sortDir={sortDir()}
             onSort={handleSort}
@@ -225,7 +227,7 @@ export default function CategoryList() {
           />
         </div>
 
-        <Show when={data()?.totalPages && data()!.totalPages > 1}>
+        <Show when={data().totalPages && data().totalPages > 1}>
           <div class="flex gap-2">
             <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
@@ -235,18 +237,18 @@ export default function CategoryList() {
               {i18nStore.t('common.previous')}
             </button>
             <span class="text-gray-500 dark:text-gray-400 py-1 px-3">
-              {i18nStore.t('common.pageOf', { page: page(), total: data()?.totalPages || 1 })}
+              {i18nStore.t('common.pageOf', { page: page(), total: data().totalPages || 1 })}
             </span>
             <button
               onClick={() => setPage(p => p + 1)}
-              disabled={page() >= (data()?.totalPages || 1)}
+              disabled={page() >= (data().totalPages || 1)}
               class="px-3 py-1 bg-gray-50 dark:bg-gray-700 rounded text-gray-900 dark:text-white disabled:opacity-50"
             >
               {i18nStore.t('common.next')}
             </button>
           </div>
         </Show>
-      </Show>
+      </Loading>
     </div>
   );
 }

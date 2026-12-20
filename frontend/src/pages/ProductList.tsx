@@ -1,4 +1,4 @@
-import { createSignal, createResource, createMemo, Show, onSettled, For } from 'solid-js';
+import { createSignal, createMemo, Show, onSettled, For, Loading, refresh } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import Table, { Column } from '~/components/ui/Table';
 import { pb, tenantFilter, toSortExpr } from '~/services/pocketbase';
@@ -65,17 +65,29 @@ export default function ProductList() {
 
   // Categories populate the filter dropdown; refetch them whenever the
   // active tenant changes so the options stay in sync with the product rows.
-  const [categories] = createResource(() => tenantStore.version, fetchCategories);
+  const categories = createMemo(
+    async () => {
+      void tenantStore.version;
+      return (await fetchCategories()).items;
+    },
+    { loadingValue: [] as Category[] },
+  );
 
   // tenantStore.version inside the source accessor ensures the table
   // refetches when the active tenant changes — without this, the
   // imperative getCurrentTenant() inside fetchProducts would read a
   // stale value and no refetch would ever fire after a tenant
   // switch.
-  const [data, { refetch }] = createResource(
-    () => ({ page: page(), sortKey: sortKey(), sortDir: sortDir(), search: search(), category: categoryFilter(), active: activeFilter(), tenantVersion: tenantStore.version }),
-    fetchProducts
-  );
+  const dataKey = () => ({
+    page: page(),
+    sortKey: sortKey(),
+    sortDir: sortDir(),
+    search: search(),
+    category: categoryFilter(),
+    active: activeFilter(),
+    tenantVersion: tenantStore.version,
+  });
+  const data = createMemo(() => fetchProducts(dataKey()));
 
   const handleSort = (key: string, dir: 'asc' | 'desc') => {
     setSortKey(key);
@@ -88,7 +100,7 @@ export default function ProductList() {
     try {
       await pb.collection('products').delete(id);
       sidebarStore.bump();
-      refetch();
+      await refresh(data);
     } catch (e: unknown) {
       void alertDialog(i18nStore.t('common.failedToDelete', { msg: errorMessage(e) }));
     }
@@ -98,7 +110,7 @@ export default function ProductList() {
     try {
       await pb.collection('products').update(id, { active: !currentActive });
       sidebarStore.bump();
-      refetch();
+      await refresh(data);
     } catch (e: unknown) {
       void alertDialog(i18nStore.t('common.failedToUpdate', { msg: errorMessage(e) }));
     }
@@ -238,7 +250,7 @@ export default function ProductList() {
             testId="product-category"
             value={categoryFilter()}
             onChange={(v) => { setCategoryFilter(v); setPage(1); }}
-            options={(categories()?.items || []).map((c) => ({ value: c.id, label: c.name }))}
+            options={categories().map((c) => ({ value: c.id, label: c.name }))}
             placeholder={i18nStore.t('common.allCategories')}
             clearLabel={i18nStore.t('common.allCategories')}
             emptyMessage={i18nStore.t('products.noMatchingCategory')}
@@ -261,14 +273,11 @@ export default function ProductList() {
         </div>
       </div>
 
-      <Show
-        when={!data.loading}
-        fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('products.loading')}</div>}
-      >
+      <Loading on={dataKey()} fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('products.loading')}</div>}>
         <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
           <Table
             columns={columns()}
-            data={(data()?.items || []) as unknown as Record<string, unknown>[]}
+            data={(data().items || []) as unknown as Record<string, unknown>[]}
             sortKey={sortKey()}
             sortDir={sortDir()}
             onSort={handleSort}
@@ -277,7 +286,7 @@ export default function ProductList() {
           />
         </div>
 
-        <Show when={data()?.totalPages && data()!.totalPages > 1}>
+        <Show when={data().totalPages && data().totalPages > 1}>
           <div class="flex gap-2">
             <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
@@ -287,18 +296,18 @@ export default function ProductList() {
               {i18nStore.t('common.previous')}
             </button>
             <span class="text-gray-500 dark:text-gray-400 py-1 px-3">
-              {i18nStore.t('common.pageOf', { page: page(), total: data()?.totalPages || 1 })}
+              {i18nStore.t('common.pageOf', { page: page(), total: data().totalPages || 1 })}
             </span>
             <button
               onClick={() => setPage(p => p + 1)}
-              disabled={page() >= (data()?.totalPages || 1)}
+              disabled={page() >= (data().totalPages || 1)}
               class="px-3 py-1 bg-gray-50 dark:bg-gray-700 rounded text-gray-900 dark:text-white disabled:opacity-50"
             >
               {i18nStore.t('common.next')}
             </button>
           </div>
         </Show>
-      </Show>
+      </Loading>
     </div>
   );
 }
