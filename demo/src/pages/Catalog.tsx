@@ -1,4 +1,4 @@
-import { createSignal, createResource, For, Show } from 'solid-js';
+import { createSignal, createMemo, For, Show, Loading, Errored } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb, fileUrl, toggleTheme, getTheme, getTokenRaw, ensureFreshToken, ensureFileToken } from '~/lib/pb';
 
@@ -29,8 +29,11 @@ async function fetchProducts(categoryId: string) {
 export default function Catalog() {
   const navigate = useNavigate();
   const [selected, setSelected] = createSignal<string | null>(null);
-  const [cats] = createResource(fetchCategories);
-  const [products] = createResource(selected, fetchProducts);
+  const cats = createMemo(() => fetchCategories());
+  const products = createMemo(() => {
+    const id = selected();
+    return id ? fetchProducts(id) : Promise.resolve([] as any[]);
+  });
 
   return (
     <div class="min-h-screen p-4 md:p-6">
@@ -60,53 +63,45 @@ export default function Catalog() {
               <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">
                 Categories
               </h2>
-              <Show when={cats.loading}>
-                <span class="text-xs text-gray-500">loading…</span>
-              </Show>
             </div>
-            <Show
-              when={!cats.error}
-              fallback={
+            <Errored
+              fallback={(err) => (
                 <div class="text-sm text-red-600 dark:text-red-400 p-2">
-                  {(cats.error as any)?.message || 'Failed to load categories.'}
+                  {String((err() as any)?.message || err() || 'Failed to load categories.')}
                   <div class="mt-2">
-                    <button
-                      onClick={() => navigate('/settings')}
-                      class="text-xs underline"
-                    >
+                    <button onClick={() => navigate('/settings')} class="text-xs underline">
                       Open Settings
                     </button>
                   </div>
                 </div>
-              }
+              )}
             >
-              <Show when={cats()?.length}>
-                <ul class="space-y-1">
-                  <For each={cats()}>
-                    {(c) => (
-                      <li>
-                        <button
-                          onClick={() => setSelected(c.id)}
-                          class={`w-full text-left px-3 py-2 rounded text-sm ${
-                            selected() === c.id
-                              ? 'bg-blue-600 text-white'
-                              : 'hover:bg-gray-100 dark:hover:bg-gray-800'
-                          }`}
-                        >
-                          <div class="font-medium truncate">{c.name}</div>
-                          <div class={`text-xs truncate ${selected() === c.id ? 'text-blue-100' : 'text-gray-500 dark:text-gray-400'}`}>
-                            {c.slug || '—'}
-                          </div>
-                        </button>
-                      </li>
-                    )}
-                  </For>
-                </ul>
-              </Show>
-              <Show when={!cats.loading && !cats()?.length}>
-                <p class="text-sm text-gray-500 dark:text-gray-400 p-2">No categories yet.</p>
-              </Show>
-            </Show>
+              <Loading fallback={<span class="text-xs text-gray-500">loading…</span>}>
+                <Show when={cats().length} fallback={<p class="text-sm text-gray-500 dark:text-gray-400 p-2">No categories yet.</p>}>
+                  <ul class="space-y-1">
+                    <For each={cats()}>
+                      {(c) => (
+                        <li>
+                          <button
+                            onClick={() => setSelected(c.id)}
+                            class={`w-full text-left px-3 py-2 rounded text-sm ${
+                              selected() === c.id
+                                ? 'bg-blue-600 text-white'
+                                : 'hover:bg-gray-100 dark:hover:bg-gray-800'
+                            }`}
+                          >
+                            <div class="font-medium truncate">{c.name}</div>
+                            <div class={`text-xs truncate ${selected() === c.id ? 'text-blue-100' : 'text-gray-500 dark:text-gray-400'}`}>
+                              {c.slug || '—'}
+                            </div>
+                          </button>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </Show>
+              </Loading>
+            </Errored>
           </aside>
 
           {/* Products */}
@@ -123,44 +118,43 @@ export default function Catalog() {
                 <h2 class="text-sm font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-400">
                   Products
                 </h2>
-                <Show when={products.loading}>
-                  <span class="text-xs text-gray-500">loading…</span>
-                </Show>
               </div>
 
-              <Show when={products.error}>
-                <div class="text-sm text-red-600 dark:text-red-400">
-                  {(products.error as any)?.message || 'Failed to load products.'}
-                </div>
-              </Show>
-
-              <Show when={!products.loading && !products()?.length}>
-                <p class="text-sm text-gray-500 dark:text-gray-400">No products in this category.</p>
-              </Show>
-
-              <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-                <For each={products()}>
-                  {(p) => (
-                    <article class="border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden flex flex-col">
-                      <ProductMedia product={p} />
-                      <div class="p-3 space-y-1 flex-1">
-                        <h3 class="text-sm font-medium truncate">{p.name}</h3>
-                        <p class="text-xs text-gray-500 dark:text-gray-400 truncate">
-                          {p.slug}
-                          <Show when={p.price != null}>
-                            <span> · {Number(p.price).toFixed(2)}</span>
-                          </Show>
-                        </p>
-                        <Show when={p.description}>
-                          <p class="text-xs text-gray-600 dark:text-gray-400 line-clamp-2">
-                            {p.description}
-                          </p>
-                        </Show>
-                      </div>
-                    </article>
-                  )}
-                </For>
-              </div>
+              <Errored
+                fallback={(err) => (
+                  <div class="text-sm text-red-600 dark:text-red-400">
+                    {String((err() as any)?.message || err() || 'Failed to load products.')}
+                  </div>
+                )}
+              >
+                <Loading fallback={<span class="text-xs text-gray-500">loading…</span>}>
+                  <Show when={products().length} fallback={<p class="text-sm text-gray-500 dark:text-gray-400">No products in this category.</p>}>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                      <For each={products()}>
+                        {(p) => (
+                          <article class="border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden flex flex-col">
+                            <ProductMedia product={p} />
+                            <div class="p-3 space-y-1 flex-1">
+                              <h3 class="text-sm font-medium truncate">{p.name}</h3>
+                              <p class="text-xs text-gray-500 dark:text-gray-400 truncate">
+                                {p.slug}
+                                <Show when={p.price != null}>
+                                  <span> · {Number(p.price).toFixed(2)}</span>
+                                </Show>
+                              </p>
+                              <Show when={p.description}>
+                                <p class="text-xs text-gray-600 dark:text-gray-400 line-clamp-2">
+                                  {p.description}
+                                </p>
+                              </Show>
+                            </div>
+                          </article>
+                        )}
+                      </For>
+                    </div>
+                  </Show>
+                </Loading>
+              </Errored>
             </Show>
           </main>
         </div>
@@ -206,23 +200,10 @@ function ProductMedia(props: { product: any }) {
             />
           }
         >
-          {/* Thumbnails don't exist for videos — load the file itself.
-              PB returns the original mp4 with the right MIME so the
-              browser can stream it. controls is mandatory: without it
-              the user has no way to start playback. crossorigin=
-              "anonymous" opts into CORS so ORB doesn't block the
-              cross-origin load from the demo origin. PB sends
-              Access-Control-Allow-Origin: * for /api/files/ so this
-              works as long as the demo origin isn't an exotic one. */}
           <video
             src={fileUrl(list()[0], list()[0].file || list()[0].filename)}
             class="w-full h-full object-cover"
             controls
-            muted
-            playsinline
-            preload="metadata"
-            crossorigin="anonymous"
-            onError={(e) => ((e.currentTarget.style.display = 'none'))}
           />
         </Show>
       </Show>
