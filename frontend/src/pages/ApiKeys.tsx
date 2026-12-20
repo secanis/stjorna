@@ -1,4 +1,4 @@
-import { createSignal, createResource, Show, onSettled } from 'solid-js';
+import { createSignal, createMemo, Show, onSettled, Loading, Errored, refresh } from 'solid-js';
 import type { ParentProps } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { KeyRound, Copy, Trash2, Plus, AlertTriangle, CheckCircle2 } from '@lucide/solid';
@@ -65,8 +65,11 @@ export default function ApiKeys() {
     const navigate = useNavigate();
     const [initialized, setInitialized] = createSignal(false);
 
-    const [keys, { refetch }] = createResource(initialized, (ready) => (ready ? listKeys() : []));
-    const [tenants] = createResource(initialized, (ready) => (ready ? listTenants() : []));
+    const keys = createMemo(async () => (initialized() ? listKeys() : []));
+    const tenants = createMemo(
+        async () => (initialized() ? listTenants() : []),
+        { loadingValue: [] as TenantOption[] },
+    );
 
     onSettled(() => {
   void (async () => {
@@ -120,7 +123,7 @@ export default function ApiKeys() {
             setFormOpen(false);
             setNewName('');
             setNewExpires('');
-            await refetch();
+            await refresh(keys);
         } catch (e: unknown) {
             setFormError(errorMessage(e, i18nStore.t('apiKeys.failedToIssue')));
         } finally {
@@ -132,7 +135,7 @@ export default function ApiKeys() {
         if (!(await confirmDialog({ message: i18nStore.t('apiKeys.revokeConfirm', { name }), danger: true }))) return;
         try {
             await revokeKey(id);
-            await refetch();
+            await refresh(keys);
         } catch (e: unknown) {
             void alertDialog(i18nStore.t('apiKeys.failedToRevoke', { msg: errorMessage(e) }));
         }
@@ -151,7 +154,7 @@ export default function ApiKeys() {
     }
 
     const tenantName = (id: string) => {
-        const t = (tenants() || []).find((x) => x.id === id);
+        const t = tenants().find((x) => x.id === id);
         return t ? t.name : id;
     };
 
@@ -234,7 +237,7 @@ export default function ApiKeys() {
                             <Combobox
                                 value={newTenant()}
                                 onChange={(v) => setNewTenant(v)}
-                                options={(tenants() || []).map((t) => ({ value: t.id, label: `${t.name} (${t.slug})` }))}
+                                options={tenants().map((t) => ({ value: t.id, label: `${t.name} (${t.slug})` }))}
                                 placeholder={i18nStore.t('apiKeys.pickTenant')}
                                 allowClear={false}
                             />
@@ -277,20 +280,25 @@ export default function ApiKeys() {
                 </form>
             </Show>
 
-            <Show when={!keys.loading} fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('apiKeys.loading')}</div>}>
-                <Show when={keys.error}>
-                    <div class="bg-red-500/10 border border-red-500 rounded p-4 text-red-600 dark:text-red-400 text-sm mb-3">
-                        <div class="font-medium mb-1">{i18nStore.t('apiKeys.failedToLoad')}</div>
-                        <code class="text-xs break-all">{String(keys.error?.message || keys.error)}</code>
-                    </div>
-                </Show>
-                <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
-                    <Table columns={columns} data={(keys() || []) as unknown as Record<string, unknown>[]} emptyMessage={i18nStore.t('apiKeys.empty')} />
-                </div>
-            </Show>
-
-            <Show when={keys()}>
-                <p class="text-gray-600 dark:text-gray-500 text-sm">{i18nStore.t('apiKeys.total', { n: keys()!.length })}</p>
+            <Show
+                when={initialized()}
+                fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('apiKeys.loading')}</div>}
+            >
+                <Errored
+                    fallback={(err) => (
+                        <div class="bg-red-500/10 border border-red-500 rounded p-4 text-red-600 dark:text-red-400 text-sm mb-3">
+                            <div class="font-medium mb-1">{i18nStore.t('apiKeys.failedToLoad')}</div>
+                            <code class="text-xs break-all">{String((err() as Error)?.message ?? err())}</code>
+                        </div>
+                    )}
+                >
+                    <Loading fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('apiKeys.loading')}</div>}>
+                        <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
+                            <Table columns={columns} data={(keys() || []) as unknown as Record<string, unknown>[]} emptyMessage={i18nStore.t('apiKeys.empty')} />
+                        </div>
+                        <p class="text-gray-600 dark:text-gray-500 text-sm">{i18nStore.t('apiKeys.total', { n: keys().length })}</p>
+                    </Loading>
+                </Errored>
             </Show>
 
             <Show when={issued()}>

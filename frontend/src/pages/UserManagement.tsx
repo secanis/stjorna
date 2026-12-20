@@ -1,4 +1,4 @@
-import { createSignal, createResource, createMemo, Show, For, onSettled } from 'solid-js';
+import { createSignal, createMemo, Show, For, onSettled, Loading, refresh } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -147,10 +147,11 @@ export default function UserManagement() {
   })();
 });
 
-  const [users, { refetch }] = createResource(
-    () => ({ ready: initialized(), tenantVersion: tenantStore.version }),
-    ({ ready }) => (ready ? fetchUsers() : undefined)
-  );
+  const users = createMemo(async () => {
+    if (!initialized()) return [];
+    void tenantStore.version;
+    return fetchUsers();
+  });
 
   // Superuser invite flow (create new account).
   const [showInvite, setShowInvite] = createSignal(false);
@@ -215,7 +216,7 @@ export default function UserManagement() {
       });
       resetInvite();
       sidebarStore.bump();
-      refetch();
+      await refresh(users);
     } catch (err: unknown) {
       setError(errorMessage(err, i18nStore.t('users.failedToInvite')));
     } finally {
@@ -289,7 +290,7 @@ export default function UserManagement() {
       resetAddExisting();
       setShowInvite(false);
       sidebarStore.bump();
-      refetch();
+      await refresh(users);
     } catch (err: unknown) {
       setError(errorMessage(err, i18nStore.t('users.failedToAdd')));
     } finally {
@@ -301,7 +302,7 @@ export default function UserManagement() {
     try {
       const roleId = await getRoleId(newRole);
       await pb.collection('user_tenants').update(userTenantId, { role: roleId });
-      refetch();
+      await refresh(users);
     } catch (e: unknown) {
       void alertDialog(i18nStore.t('users.failedToUpdateRole', { msg: errorMessage(e) }));
     }
@@ -312,7 +313,7 @@ export default function UserManagement() {
     try {
       await pb.collection('user_tenants').delete(userTenantId);
       sidebarStore.bump();
-      refetch();
+      await refresh(users);
     } catch (e: unknown) {
       void alertDialog(i18nStore.t('users.failedToRemove', { msg: errorMessage(e) }));
     }
@@ -606,18 +607,19 @@ export default function UserManagement() {
         </div>
       </Show>
 
-      <Show when={users.loading}>
-        <div class="text-gray-500 dark:text-gray-400">{i18nStore.t('users.loading')}</div>
-      </Show>
-
-      <Show when={!users.loading && users()}>
-        <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
-          <Table
-            columns={columns()}
-            data={(users() || []) as unknown as Record<string, unknown>[]}
-            emptyMessage={i18nStore.t('users.empty')}
-          />
-        </div>
+      <Show
+        when={initialized()}
+        fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('users.loading')}</div>}
+      >
+        <Loading fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('users.loading')}</div>}>
+          <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
+            <Table
+              columns={columns()}
+              data={(users() || []) as unknown as Record<string, unknown>[]}
+              emptyMessage={i18nStore.t('users.empty')}
+            />
+          </div>
+        </Loading>
       </Show>
     </div>
   );

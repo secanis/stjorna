@@ -1,4 +1,4 @@
-import { Show, createResource } from 'solid-js';
+import { Show, createMemo } from 'solid-js';
 
 import { pbInstance as pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -8,9 +8,9 @@ import { i18nStore } from '~/i18n';
 // with SMTP configured (OTP codes go out by email). Until it is on, every
 // superuser sees this persistent banner.
 export default function MfaBanner() {
-  const [mfaEnabled] = createResource(
-    () => (authStore.isPBAdmin ? true : null),
+  const mfaEnabled = createMemo(
     async () => {
+      if (!authStore.isPBAdmin) return undefined;
       try {
         const su = await pb.collections.getOne('_superusers');
         return !!su.mfa?.enabled;
@@ -18,7 +18,8 @@ export default function MfaBanner() {
         // Unknown state (network/permission) — don't nag.
         return true;
       }
-    }
+    },
+    { loadingValue: undefined as boolean | undefined },
   );
 
   return (

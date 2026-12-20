@@ -1,4 +1,4 @@
-import { createSignal, createResource, createMemo, For, Show, onSettled } from 'solid-js';
+import { createSignal, createMemo, For, Show, onSettled, Loading, refresh } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { History, Filter, X, RefreshCw } from '@lucide/solid';
 import Table from '~/components/ui/Table';
@@ -59,16 +59,13 @@ export default function Activities() {
     tenantVersion: tenantStore.version,
   }));
 
-  const [events, { refetch }] = createResource(queryKey, (q) =>
-    fetchActivity({ ...q, perType: 50 })
-  );
+  const events = createMemo(() => fetchActivity({ ...queryKey(), perType: 50 }));
 
-  const filtered = createMemo<ActivityEvent[]>(() => {
-    const list = events() || [];
+  const filterEvents = (list: ActivityEvent[]): ActivityEvent[] => {
     const q = nameFilter().trim().toLowerCase();
     if (!q) return list;
     return list.filter((e) => e.name.toLowerCase().includes(q));
-  });
+  };
 
   const toggleType = (t: ActivityType) => {
     setTypes((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
@@ -103,7 +100,7 @@ export default function Activities() {
         </div>
         <button
           type="button"
-          onClick={() => refetch()}
+          onClick={() => { void refresh(events); }}
           class="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:text-white flex items-center gap-2 text-sm"
         >
           <RefreshCw size={14} /> {i18nStore.t('activities.refresh')}
@@ -214,34 +211,34 @@ export default function Activities() {
         </div>
       </div>
 
-      <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
-        <Show
-          when={!events.loading}
-          fallback={<div class="p-4 text-gray-500 dark:text-gray-400">{i18nStore.t('activities.loading')}</div>}
-        >
+      <Loading
+        on={queryKey()}
+        fallback={<div class="p-4 text-gray-500 dark:text-gray-400">{i18nStore.t('activities.loading')}</div>}
+      >
+        <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
           <Table
             columns={columns()}
-            data={filtered() as unknown as Record<string, unknown>[]}
+            data={filterEvents(events()) as unknown as Record<string, unknown>[]}
             onRowClick={(row) => {
               const e = row as unknown as ActivityEvent;
               const href = recordHref(e);
               if (href) navigate(href);
             }}
             emptyMessage={
-              events()?.length === 0
+              events().length === 0
                 ? i18nStore.t('activities.noResults')
                 : i18nStore.t('activities.noNameMatch')
             }
           />
-        </Show>
-      </div>
+        </div>
 
-      <Show when={filtered().length > 0}>
-        <p class="text-xs text-gray-600 dark:text-gray-500">
-          {i18nStore.t('activities.showing', { n: filtered().length, s: filtered().length === 1 ? '' : 's' })}
-          {filtered().length >= 250 ? i18nStore.t('activities.capped') : ''}.
-        </p>
-      </Show>
+        <Show when={filterEvents(events()).length > 0}>
+          <p class="text-xs text-gray-600 dark:text-gray-500">
+            {i18nStore.t('activities.showing', { n: filterEvents(events()).length, s: filterEvents(events()).length === 1 ? '' : 's' })}
+            {filterEvents(events()).length >= 250 ? i18nStore.t('activities.capped') : ''}.
+          </p>
+        </Show>
+      </Loading>
     </div>
   );
 }

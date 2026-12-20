@@ -1,4 +1,4 @@
-import { createSignal, createResource, Show, onSettled, createMemo } from 'solid-js';
+import { createSignal, Show, onSettled, createMemo, Loading, refresh } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -51,10 +51,10 @@ export default function SuperuserManagement() {
   })();
 });
 
-  const [superusers, { refetch }] = createResource(
-    () => initialized(),
-    (ready) => (ready ? fetchSuperusers() : undefined)
-  );
+  const superusers = createMemo(async () => {
+    if (!initialized()) return [];
+    return fetchSuperusers();
+  });
 
   const [showCreate, setShowCreate] = createSignal(false);
   const [newEmail, setNewEmail] = createSignal('');
@@ -89,7 +89,7 @@ export default function SuperuserManagement() {
       setNewPassword('');
       setNewPasswordConfirm('');
       sidebarStore.bump();
-      refetch();
+      await refresh(superusers);
     } catch (err: unknown) {
       setError(errorMessage(err, i18nStore.t('superusers.failedToCreate')));
     } finally {
@@ -100,7 +100,7 @@ export default function SuperuserManagement() {
   const toggleActive = async (su: Superuser) => {
     try {
       await pb.collection('_superusers').update(su.id, { active: !su.active });
-      refetch();
+      await refresh(superusers);
     } catch (err: unknown) {
       void alertDialog(i18nStore.t('superusers.failedToUpdateStatus', { msg: errorMessage(err) }));
     }
@@ -134,7 +134,7 @@ export default function SuperuserManagement() {
     try {
       await pb.collection('_superusers').delete(id);
       sidebarStore.bump();
-      refetch();
+      await refresh(superusers);
     } catch (err: unknown) {
       void alertDialog(i18nStore.t('superusers.failedToDelete', { msg: errorMessage(err) }));
     }
@@ -311,18 +311,19 @@ export default function SuperuserManagement() {
         </div>
       </Show>
 
-      <Show when={superusers.loading}>
-        <div class="text-gray-500 dark:text-gray-400">{i18nStore.t('superusers.loading')}</div>
-      </Show>
-
-      <Show when={!superusers.loading && superusers()}>
-        <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
-          <Table
-            columns={columns()}
-            data={(superusers() || []) as unknown as Record<string, unknown>[]}
-            emptyMessage={i18nStore.t('superusers.empty')}
-          />
-        </div>
+      <Show
+        when={initialized()}
+        fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('superusers.loading')}</div>}
+      >
+        <Loading fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('superusers.loading')}</div>}>
+          <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
+            <Table
+              columns={columns()}
+              data={(superusers() || []) as unknown as Record<string, unknown>[]}
+              emptyMessage={i18nStore.t('superusers.empty')}
+            />
+          </div>
+        </Loading>
       </Show>
     </div>
   );
