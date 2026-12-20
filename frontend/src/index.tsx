@@ -1,7 +1,5 @@
-import { render } from 'solid-js/web';
-import { Suspense } from 'solid-js';
+import { render } from '@solidjs/web';
 import App from './App';
-import { DialogHost } from './components/ui/ConfirmDialog';
 import './index.css';
 import './styles/colors.css';
 import { applyTheme } from './stores/theme';
@@ -13,13 +11,6 @@ applyTheme(
 );
 
 render(
-  () => (
-    <>
-      <Suspense>
-        <App />
-      </Suspense>
-      <DialogHost />
-    </>
-  ),
+  () => <App />,
   document.getElementById('root')!,
 );

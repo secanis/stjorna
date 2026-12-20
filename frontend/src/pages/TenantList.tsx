@@ -1,6 +1,7 @@
-import { createSignal, createResource, createMemo, Show, onMount } from 'solid-js';
-import { A, useNavigate } from '@solidjs/router';
-import { Settings, BarChart3 } from 'lucide-solid';
+import { createSignal, createMemo, Show, onSettled, Loading, Errored } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
+import { useNavigate } from '@solidjs/router';
+import { Settings, BarChart3 } from '@lucide/solid';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
 import Table, { Column } from '~/components/ui/Table';
@@ -27,12 +28,10 @@ export default function TenantList() {
   const [initialized, setInitialized] = createSignal(false);
   let initStarted = false;
 
-  const [data] = createResource(initialized, (ready) => {
-    if (!ready) return undefined;
-    return fetchTenants();
-  });
+  const data = createMemo(async () => (initialized() ? fetchTenants() : null));
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     if (initStarted) return;
     initStarted = true;
     if (!authStore.isAuthenticated()) {
@@ -45,6 +44,7 @@ export default function TenantList() {
     }
     setInitialized(true);
   });
+});
 
   const handleSettings = (tenantId: string) => {
     navigate(`/tenants/${tenantId}`);
@@ -93,32 +93,42 @@ export default function TenantList() {
     <div class="space-y-4">
       <div class="flex items-center justify-between">
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{i18nStore.t('tenants.title')}</h1>
-        <A
+        <a
           href="/tenants/new"
           class={`${ENTITY_TYPE_BUTTON_CLASSES.tenant} px-4 py-2 rounded font-medium transition-colors`}
         >
           {i18nStore.t('tenants.addTenant')}
-        </A>
+        </a>
       </div>
 
       <Show
-        when={!data.loading && data()}
+        when={initialized()}
         fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('tenants.loading')}</div>}
       >
-        <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
-          <Table
-            columns={columns()}
-            data={(data()?.items || []) as unknown as Record<string, unknown>[]}
-            onRowClick={(row) => handleSettings(String(row.id))}
-            emptyMessage={i18nStore.t('tenants.empty')}
-          />
-        </div>
-      </Show>
-
-      <Show when={data()}>
-        <p class="text-gray-600 dark:text-gray-500 text-sm">
-          {i18nStore.t('tenants.total', { n: data()?.totalItems || 0 })}
-        </p>
+        <Errored fallback={(err) => <LoadError error={err()} />}>
+          <Loading fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('tenants.loading')}</div>}>
+            <Show
+              when={data()}
+              fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('tenants.loading')}</div>}
+            >
+              {(list) => (
+                <>
+                  <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
+                    <Table
+                      columns={columns()}
+                      data={(list().items || []) as unknown as Record<string, unknown>[]}
+                      onRowClick={(row) => handleSettings(String(row.id))}
+                      emptyMessage={i18nStore.t('tenants.empty')}
+                    />
+                  </div>
+                  <p class="text-gray-600 dark:text-gray-500 text-sm">
+                    {i18nStore.t('tenants.total', { n: list().totalItems || 0 })}
+                  </p>
+                </>
+              )}
+            </Show>
+          </Loading>
+        </Errored>
       </Show>
     </div>
   );

@@ -1,10 +1,10 @@
-import { createSignal, Show, For, onMount } from 'solid-js';
+import { createSignal, Show, For, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import type { AuthCollectionModel } from 'pocketbase';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
-import { Save, Copy, Check, Info } from 'lucide-solid';
+import { Save, Copy, Check, Info } from '@lucide/solid';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 import DescriptionBlock from '~/components/settings/DescriptionBlock';
 import Combobox from '~/components/ui/Combobox';
@@ -131,7 +131,8 @@ export default function OidcSettings() {
     }
   };
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -211,6 +212,7 @@ export default function OidcSettings() {
       setLoading(false);
     }
   });
+});
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();

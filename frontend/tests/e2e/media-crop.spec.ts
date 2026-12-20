@@ -31,6 +31,15 @@ test.describe('Media Image Cropping', () => {
     // Wait for the cropper image to be ready before applying.
     await page.waitForSelector('[data-part="image"][data-ready]', { timeout: 15000 });
 
+    // Toolbar interactions must keep the cropper usable.
+    await dialog.getByRole('button', { name: '1:1' }).click();
+    await dialog.getByTitle('Rotate right').click();
+    await dialog.getByTitle('Flip horizontal').click();
+    await dialog.getByTitle('Zoom in').click();
+    await dialog.getByTitle('Reset').click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-part="image"]')).toBeVisible();
+
     const applyButton = page.getByRole('button', { name: 'Apply Crop' });
     await expect(applyButton).toBeEnabled({ timeout: 10000 });
     await applyButton.click();

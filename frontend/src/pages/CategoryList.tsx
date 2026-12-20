@@ -1,5 +1,6 @@
-import { createSignal, createResource, createMemo, Show, onMount } from 'solid-js';
-import { A, useNavigate } from '@solidjs/router';
+import { createSignal, createMemo, Show, onSettled, Loading, Errored, refresh } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
+import { useNavigate } from '@solidjs/router';
 import Table, { Column } from '~/components/ui/Table';
 import { pb, tenantFilter, toSortExpr } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -7,7 +8,7 @@ import { sidebarStore } from '~/stores/sidebar';
 import { tenantStore } from '~/stores/tenant';
 import MediaThumb from '~/components/media/MediaThumb';
 import ActiveBadge from '~/components/ui/ActiveBadge';
-import { ImageOff } from 'lucide-solid';
+import { ImageOff } from '@lucide/solid';
 import { ENTITY_TYPE_BUTTON_CLASSES } from '~/styles/colors';
 import Combobox from '~/components/ui/Combobox';
 import { confirmDialog, alertDialog } from '~/components/ui/ConfirmDialog';
@@ -35,7 +36,8 @@ async function fetchCategories(src: { page: number; sortKey: string; sortDir: 'a
 export default function CategoryList() {
   const navigate = useNavigate();
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -45,9 +47,10 @@ export default function CategoryList() {
       return;
     }
   });
+});
 
   let searchInputRef: HTMLInputElement | undefined;
-  onMount(() => searchInputRef?.focus());
+  onSettled(() => searchInputRef?.focus());
 
   const [page, setPage] = createSignal(1);
   const [sortKey, setSortKey] = createSignal('sort_order');
@@ -59,10 +62,15 @@ export default function CategoryList() {
   // refetches when the active tenant changes — the imperative
   // getCurrentTenant() inside fetchCategories would otherwise
   // read a stale value for a refetch that never fires.
-  const [data, { refetch }] = createResource(
-    () => ({ page: page(), sortKey: sortKey(), sortDir: sortDir(), search: search(), active: activeFilter(), tenantVersion: tenantStore.version }),
-    fetchCategories
-  );
+  const dataKey = () => ({
+    page: page(),
+    sortKey: sortKey(),
+    sortDir: sortDir(),
+    search: search(),
+    active: activeFilter(),
+    tenantVersion: tenantStore.version,
+  });
+  const data = createMemo(() => fetchCategories(dataKey()));
 
   const handleSort = (key: string, dir: 'asc' | 'desc') => {
     setSortKey(key);
@@ -75,7 +83,7 @@ export default function CategoryList() {
     try {
       await pb.collection('categories').delete(id);
       sidebarStore.bump();
-      refetch();
+      await refresh(data);
     } catch (e: unknown) {
       void alertDialog(i18nStore.t('common.failedToDelete', { msg: errorMessage(e) }));
     }
@@ -85,7 +93,7 @@ export default function CategoryList() {
     try {
       await pb.collection('categories').update(id, { active: !currentActive });
       sidebarStore.bump();
-      refetch();
+      await refresh(data);
     } catch (e: unknown) {
       void alertDialog(i18nStore.t('common.failedToUpdate', { msg: errorMessage(e) }));
     }
@@ -170,9 +178,9 @@ export default function CategoryList() {
       <div class="flex items-center justify-between">
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{i18nStore.t('categories.title')}</h1>
         <Show when={authStore.isEditorOrAbove()}>
-          <A href="/categories/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.category} px-4 py-2 rounded font-medium transition-colors`}>
+          <a href="/categories/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.category} px-4 py-2 rounded font-medium transition-colors`}>
             {i18nStore.t('categories.addCategory')}
-          </A>
+          </a>
         </Show>
       </div>
 
@@ -207,14 +215,12 @@ export default function CategoryList() {
         </div>
       </div>
 
-      <Show
-        when={!data.loading}
-        fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('categories.loading')}</div>}
-      >
-        <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
+      <Errored fallback={(err) => <LoadError error={err()} />}>
+        <Loading on={dataKey()} fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('categories.loading')}</div>}>
+          <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
           <Table
             columns={columns()}
-            data={(data()?.items || []) as unknown as Record<string, unknown>[]}
+            data={(data().items || []) as unknown as Record<string, unknown>[]}
             sortKey={sortKey()}
             sortDir={sortDir()}
             onSort={handleSort}
@@ -223,7 +229,7 @@ export default function CategoryList() {
           />
         </div>
 
-        <Show when={data()?.totalPages && data()!.totalPages > 1}>
+        <Show when={data().totalPages && data().totalPages > 1}>
           <div class="flex gap-2">
             <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
@@ -233,18 +239,19 @@ export default function CategoryList() {
               {i18nStore.t('common.previous')}
             </button>
             <span class="text-gray-500 dark:text-gray-400 py-1 px-3">
-              {i18nStore.t('common.pageOf', { page: page(), total: data()?.totalPages || 1 })}
+              {i18nStore.t('common.pageOf', { page: page(), total: data().totalPages || 1 })}
             </span>
             <button
               onClick={() => setPage(p => p + 1)}
-              disabled={page() >= (data()?.totalPages || 1)}
+              disabled={page() >= (data().totalPages || 1)}
               class="px-3 py-1 bg-gray-50 dark:bg-gray-700 rounded text-gray-900 dark:text-white disabled:opacity-50"
             >
               {i18nStore.t('common.next')}
             </button>
           </div>
         </Show>
-      </Show>
+        </Loading>
+      </Errored>
     </div>
   );
 }

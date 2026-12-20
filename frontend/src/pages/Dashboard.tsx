@@ -1,7 +1,6 @@
-import { createSignal, Show, createEffect, on, type Component } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
-import { A, useNavigate } from '@solidjs/router';
-import { Package, Folder, Image, Users, Building2 } from 'lucide-solid';
+import { createSignal, Show, createEffect, dynamicComponent, untrack, type Component } from 'solid-js';
+import { useNavigate } from '@solidjs/router';
+import { Package, Folder, Image, Users, Building2 } from '@lucide/solid';
 import Table from '~/components/ui/Table';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -26,7 +25,7 @@ async function fetchStats() {
   const tenant = getCurrentTenant();
 
   try {
-    if (authStore.isPBAdmin) {
+    if (untrack(() => authStore.isPBAdmin)) {
       let users = 0;
       let tenantsCount = 0;
       let categoriesCount = 0;
@@ -113,7 +112,10 @@ export default function Dashboard() {
     setRecentLoading(false);
   };
 
-  createEffect(on(() => tenantStore.version, () => { void load(); }));
+  createEffect(
+    () => tenantStore.version,
+    () => { void load(); }
+  );
 
   const activityColumns = () => dashboardActivityColumns();
 
@@ -143,20 +145,20 @@ export default function Dashboard() {
         </div>
         <div class="flex gap-3">
           <Show when={authStore.isPBAdmin}>
-            <A href="/tenants/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.tenant} px-4 py-2 rounded font-medium transition-colors`}>
+            <a href="/tenants/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.tenant} px-4 py-2 rounded font-medium transition-colors`}>
               {i18nStore.t('dashboard.addTenant')}
-            </A>
+            </a>
           </Show>
           <Show when={!authStore.isPBAdmin && authStore.isEditorOrAbove()}>
-            <A href="/categories/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.category} px-4 py-2 rounded font-medium transition-colors`}>
+            <a href="/categories/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.category} px-4 py-2 rounded font-medium transition-colors`}>
               {i18nStore.t('dashboard.addCategory')}
-            </A>
-            <A href="/media/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.media} px-4 py-2 rounded font-medium transition-colors`}>
+            </a>
+            <a href="/media/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.media} px-4 py-2 rounded font-medium transition-colors`}>
               {i18nStore.t('dashboard.addMedia')}
-            </A>
-            <A href="/products/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.product} px-4 py-2 rounded font-medium transition-colors`}>
+            </a>
+            <a href="/products/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.product} px-4 py-2 rounded font-medium transition-colors`}>
               {i18nStore.t('dashboard.addProduct')}
-            </A>
+            </a>
           </Show>
         </div>
       </div>
@@ -190,9 +192,10 @@ function StatCard(props: { label: string; value: number; icon: Component<{ size?
   // The entity type is passed explicitly now (the label is translated), so
   // the icon picks up the matching entity color. Unknown types fall back to gray.
   const iconClass = () => (props.type ? ENTITY_TYPE_TEXT_COLORS[props.type] : 'text-gray-500 dark:text-gray-400');
+  const Icon = dynamicComponent(() => props.icon);
   return (
     <div class="bg-white dark:bg-gray-800 rounded-lg p-4 flex items-center gap-4">
-      <Dynamic component={props.icon} size={28} class={iconClass()} />
+      <Icon size={28} class={iconClass()} />
       <div>
         <div class="text-2xl font-bold text-gray-900 dark:text-white">{props.value}</div>
         <div class="text-gray-500 dark:text-gray-400 text-sm">{props.label}</div>

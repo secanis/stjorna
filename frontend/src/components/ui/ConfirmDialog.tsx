@@ -1,5 +1,5 @@
-import { Show, createEffect, createSignal, onCleanup, untrack } from 'solid-js';
-import { Portal } from 'solid-js/web';
+import { Show, createEffect, createSignal, untrack } from 'solid-js';
+import { Portal } from '@solidjs/web';
 import { i18nStore } from '~/i18n';
 
 /**
@@ -80,16 +80,18 @@ export function DialogHost() {
   let confirmRef: HTMLButtonElement | undefined;
   let cancelRef: HTMLButtonElement | undefined;
 
-  createEffect(() => {
-    const req = current();
-    if (!req) return;
-    const previouslyFocused = document.activeElement as HTMLElement | null;
-    // Destructive actions default to Cancel so a stray Enter is safe.
-    queueMicrotask(() => ((req.danger && cancelRef) ? cancelRef : confirmRef)?.focus());
-    onCleanup(() => {
-      if (previouslyFocused && document.contains(previouslyFocused)) previouslyFocused.focus();
-    });
-  });
+  createEffect(
+    () => current(),
+    (req) => {
+      if (!req) return;
+      const previouslyFocused = document.activeElement as HTMLElement | null;
+      // Destructive actions default to Cancel so a stray Enter is safe.
+      queueMicrotask(() => ((req.danger && cancelRef) ? cancelRef : confirmRef)?.focus());
+      return () => {
+        if (previouslyFocused && document.contains(previouslyFocused)) previouslyFocused.focus();
+      };
+    }
+  );
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {

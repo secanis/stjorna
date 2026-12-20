@@ -1,7 +1,8 @@
-import { createSignal, Show, onMount, type JSX } from 'solid-js';
+import { createSignal, Show, onSettled } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { pb } from '~/services/pocketbase';
 import { i18nStore } from '~/i18n';
-import { Save, Shield } from 'lucide-solid';
+import { Save, Shield } from '@lucide/solid';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 import { errorMessage } from '~/utils/errors';
 
@@ -35,7 +36,8 @@ export default function SecuritySettings() {
   const [error, setError] = createSignal('');
   const [success, setSuccess] = createSignal('');
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     try {
       const su = await pb.collections.getOne('_superusers');
       setSuperusers(su as AuthCollection);
@@ -50,6 +52,7 @@ export default function SecuritySettings() {
     }
     setLoading(false);
   });
+});
 
   const showSuccess = (msg: string) => {
     setSuccess(msg);

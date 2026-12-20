@@ -1,5 +1,5 @@
 import { useNavigate } from '@solidjs/router';
-import { LogOut, User } from 'lucide-solid';
+import { LogOut, User } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
 import LanguageSwitcher from '~/components/ui/LanguageSwitcher';

@@ -1,4 +1,5 @@
-import { ParentProps, Show, createEffect, createSignal, onMount } from 'solid-js';
+import { Show, createEffect, createSignal, onSettled } from 'solid-js';
+import type { ParentProps } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
@@ -15,19 +16,24 @@ export default function RequireAuth(props: ParentProps) {
   const navigate = useNavigate();
   const [ready, setReady] = createSignal(false);
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     try {
       await authStore.init();
     } finally {
       setReady(true);
     }
   });
+});
 
-  createEffect(() => {
-    if (ready() && !authStore.isAuthenticated()) {
-      navigate('/login', { replace: true });
+  createEffect(
+    () => ({ ready: ready(), authenticated: authStore.isAuthenticated() }),
+    ({ ready, authenticated }) => {
+      if (ready && !authenticated) {
+        navigate('/login', { replace: true });
+      }
     }
-  });
+  );
 
   return (
     <Show

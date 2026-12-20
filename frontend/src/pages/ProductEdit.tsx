@@ -1,4 +1,5 @@
-import { createSignal, createResource, For, Show, onMount } from 'solid-js';
+import { createSignal, createMemo, For, Show, onSettled, Loading, Errored } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
 import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -65,21 +66,40 @@ export default function ProductEdit() {
   const [success, setSuccess] = createSignal(false);
   const [dragOverIndex, setDragOverIndex] = createSignal<number | null>(null);
 
-  const [categories] = createResource(fetchCategories);
-  const [media] = createResource(fetchMedia);
+  const categories = createMemo(
+    async () => {
+      try {
+        return (await fetchCategories()).items;
+      } catch (e: unknown) {
+        console.warn('[ProductEdit] failed to load categories:', errorMessage(e));
+        return [] as Category[];
+      }
+    },
+    { loadingValue: [] as Category[] },
+  );
+  const media = createMemo(() => fetchMedia());
   const [filterLabel, setFilterLabel] = createSignal('');
-  const [labelOptions] = createResource(
-    () => tenantStore.version,
-    fetchLabelOptions,
+  const labelOptions = createMemo(
+    async () => {
+      void tenantStore.version;
+      try {
+        return await fetchLabelOptions();
+      } catch (e: unknown) {
+        console.warn('[ProductEdit] failed to load labels:', errorMessage(e));
+        return [] as string[];
+      }
+    },
+    { loadingValue: [] as string[] },
   );
   const pickerMedia = () =>
-    (media()?.items || []).filter(
+    media().items.filter(
       (m) => !filterLabel() || labelMatches(m.labels, filterLabel()),
     );
 
   let dragSourceIndex: number | null = null;
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -139,6 +159,7 @@ export default function ProductEdit() {
     setLoading(false);
     setMediaLoading(false);
   });
+});
 
   const handleNameChange = (name: string) => {
     setFormData(d => ({
@@ -333,7 +354,7 @@ export default function ProductEdit() {
               testId="prod-category"
               value={formData().category}
               onChange={(v) => setFormData(d => ({ ...d, category: v }))}
-              options={(categories()?.items || []).map(c => ({ value: c.id, label: c.name }))}
+              options={categories().map(c => ({ value: c.id, label: c.name }))}
               placeholder={i18nStore.t('products.typeToSearchCategories')}
               emptyMessage={i18nStore.t('products.noMatchingCategory')}
             />
@@ -421,7 +442,7 @@ export default function ProductEdit() {
                   {(m, i) => (
                     <div
                       data-testid={`prod-selected-media-${m.id}`}
-                      draggable={true}
+                      draggable="true"
                       onDragStart={(e) => handleDragStart(i())(e)}
                       onDragOver={(e) => handleDragOver(i())(e)}
                       onDragLeave={handleDragLeave}
@@ -450,12 +471,21 @@ export default function ProductEdit() {
             </Show>
 
             <Show when={!mediaLoading()}>
+              <Errored fallback={(err) => <LoadError error={err()} />}>
+                <Loading
+                  fallback={
+                    <div class="flex items-center gap-2 text-gray-500 dark:text-gray-400 text-sm py-4">
+                      <div class="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-blue-500 rounded-full animate-spin" />
+                      {i18nStore.t('products.loadingMedia')}
+                    </div>
+                  }
+                >
               <div>
                 <p class="text-xs text-gray-600 dark:text-gray-500 mb-2">
                   {i18nStore.t('products.pickFromLibrary')}
                 </p>
                 <Show
-                  when={media()?.items && media()!.items.length > 0}
+                  when={media().items.length > 0}
                   fallback={
                     <div class="bg-gray-100/50 dark:bg-gray-700/50 rounded p-4 text-center text-sm">
                       <p class="text-gray-500 dark:text-gray-400">
@@ -480,7 +510,7 @@ export default function ProductEdit() {
                       testId="prod-media-label-filter"
                       value={filterLabel()}
                       onChange={setFilterLabel}
-                      options={(labelOptions() || []).map((label) => ({ value: label, label }))}
+                      options={labelOptions().map((label) => ({ value: label, label }))}
                       placeholder={i18nStore.t('media.allLabels')}
                       clearLabel={i18nStore.t('media.allLabels')}
                     />
@@ -511,6 +541,8 @@ export default function ProductEdit() {
                   </div>
                 </Show>
               </div>
+                </Loading>
+              </Errored>
             </Show>
           </div>
 

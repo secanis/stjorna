@@ -1,4 +1,5 @@
-import { createSignal, createResource, For, Show, onMount } from 'solid-js';
+import { createSignal, createMemo, For, Show, onSettled, Loading, Errored } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
 import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { ClientResponseError } from 'pocketbase';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
@@ -51,18 +52,27 @@ export default function CategoryEdit() {
   const [loadFailed, setLoadFailed] = createSignal(false);
   const [success, setSuccess] = createSignal(false);
 
-  const [media] = createResource(fetchMedia);
+  const media = createMemo(() => fetchMedia());
   const [filterLabel, setFilterLabel] = createSignal('');
-  const [labelOptions] = createResource(
-    () => tenantStore.version,
-    fetchLabelOptions,
+  const labelOptions = createMemo(
+    async () => {
+      void tenantStore.version;
+      try {
+        return await fetchLabelOptions();
+      } catch (e: unknown) {
+        console.warn('[CategoryEdit] failed to load labels:', errorMessage(e));
+        return [] as string[];
+      }
+    },
+    { loadingValue: [] as string[] },
   );
   const pickerMedia = () =>
-    (media()?.items || []).filter(
+    media().items.filter(
       (m) => !filterLabel() || labelMatches(m.labels, filterLabel()),
     );
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -107,11 +117,12 @@ export default function CategoryEdit() {
     }
     setLoading(false);
   });
+});
 
   const selectedMedia = (): Media | null => {
     const id = formData().media;
     if (!id) return null;
-    return media()?.items?.find((m) => m.id === id) || null;
+    return media().items.find((m) => m.id === id) || null;
   };
 
   const handleNameChange = (name: string) => {
@@ -296,6 +307,15 @@ export default function CategoryEdit() {
           </div>
 
           <div>
+            <Errored fallback={(err) => <LoadError error={err()} />}>
+              <Loading
+                fallback={
+                  <div class="flex items-center gap-2 text-gray-500 dark:text-gray-400 text-sm py-4">
+                    <div class="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-blue-500 rounded-full animate-spin" />
+                    {i18nStore.t('categories.loadingMediaLibrary')}
+                  </div>
+                }
+              >
             <div class="flex items-center justify-between mb-2">
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">{i18nStore.t('common.media')}</label>
               <Show when={selectedMedia()}>
@@ -382,14 +402,7 @@ export default function CategoryEdit() {
               </div>
             </Show>
 
-            <Show when={media.loading}>
-              <div class="flex items-center gap-2 text-gray-500 dark:text-gray-400 text-sm py-4">
-                <div class="w-4 h-4 border-2 border-gray-300 dark:border-gray-600 border-t-blue-500 rounded-full animate-spin" />
-                {i18nStore.t('categories.loadingMediaLibrary')}
-              </div>
-            </Show>
-
-            <Show when={!media.loading && (media()?.items?.length || 0) > 0}>
+            <Show when={media().items.length > 0}>
               <div class="mb-2 w-64">
                 <label for="cat-media-label-filter" class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">{i18nStore.t('media.filterByLabel')}</label>
                 <Combobox
@@ -397,7 +410,7 @@ export default function CategoryEdit() {
                   testId="cat-media-label-filter"
                   value={filterLabel()}
                   onChange={setFilterLabel}
-                  options={(labelOptions() || []).map((label) => ({ value: label, label }))}
+                  options={labelOptions().map((label) => ({ value: label, label }))}
                   placeholder={i18nStore.t('media.allLabels')}
                   clearLabel={i18nStore.t('media.allLabels')}
                 />
@@ -433,11 +446,13 @@ export default function CategoryEdit() {
               </div>
             </Show>
 
-            <Show when={!media.loading && (media()?.items?.length || 0) === 0}>
+            <Show when={media().items.length === 0}>
               <p class="text-gray-500 dark:text-gray-400 text-sm">
                 {i18nStore.t('categories.noMediaYet')} <a href="/media/new" class="text-blue-600 dark:text-blue-400 hover:underline">{i18nStore.t('categories.uploadFirst')}</a> {i18nStore.t('categories.first')}
               </p>
             </Show>
+              </Loading>
+            </Errored>
           </div>
 
           <div class="flex gap-3 pt-2">

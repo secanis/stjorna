@@ -1,4 +1,4 @@
-import { createSignal, createResource, Show, For, onMount, onCleanup } from 'solid-js';
+import { createSignal, createMemo, Show, For, onSettled, onCleanup } from 'solid-js';
 import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { ClientResponseError } from 'pocketbase';
 import { pb, getCurrentTenant, tenantFilter } from '~/services/pocketbase';
@@ -9,7 +9,7 @@ import { tenantStore } from '~/stores/tenant';
 import { getMediaFileUrl } from '~/utils/mediaUrl';
 import { errorMessage } from '~/utils/errors';
 import { collectLabels, normalizeLabels } from '~/utils/labels';
-import { Upload, X, AlertTriangle, Copy, Check, Scissors, Trash2, ExternalLink } from 'lucide-solid';
+import { Upload, X, AlertTriangle, Copy, Check, Scissors, Trash2, ExternalLink } from '@lucide/solid';
 import { ImageCropperModal } from '~/components/media';
 import LabelInput from '~/components/ui/LabelInput';
 import type { Media, Product, Category } from '~/types';
@@ -44,9 +44,17 @@ export default function MediaEdit() {
     labels: [] as string[],
   });
 
-  const [suggestions] = createResource(
-    () => tenantStore.version,
-    fetchLabelSuggestions,
+  const suggestions = createMemo(
+    async () => {
+      void tenantStore.version;
+      try {
+        return await fetchLabelSuggestions();
+      } catch (e: unknown) {
+        console.warn('[MediaEdit] failed to load labels:', errorMessage(e));
+        return [] as string[];
+      }
+    },
+    { loadingValue: [] as string[] },
   );
 
   const [pendingFile, setPendingFile] = createSignal<File | null>(null);
@@ -64,7 +72,8 @@ export default function MediaEdit() {
   const [usedInCategories, setUsedInCategories] = createSignal<Category[]>([]);
   const [usageLoading, setUsageLoading] = createSignal(false);
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -77,8 +86,10 @@ export default function MediaEdit() {
       setSuccess(true);
     }
   });
+});
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     if (isEditing()) {
       try {
         const record = await pb.collection('media').getOne<Media>(params.id!);
@@ -91,6 +102,7 @@ export default function MediaEdit() {
     }
     setLoading(false);
   });
+});
 
   onCleanup(() => {
     if (previewUrl()) {
@@ -507,7 +519,7 @@ export default function MediaEdit() {
                 id="media-labels"
                 testId="media-labels"
                 labels={formData().labels}
-                suggestions={suggestions() || []}
+                suggestions={suggestions()}
                 onChange={(labels) => setFormData(d => ({ ...d, labels }))}
               />
               <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{i18nStore.t('media.labelsHint')}</p>
@@ -533,7 +545,7 @@ export default function MediaEdit() {
                   id="media-original-name"
                   type="text"
                   value={formData().original_name}
-                  readOnly
+                  readonly
                   class="w-full bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded px-3 py-2 text-gray-900 dark:text-white opacity-70 cursor-not-allowed"
                 />
               </div>

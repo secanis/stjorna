@@ -1,6 +1,6 @@
-import { createSignal, Show, onMount, For } from 'solid-js';
+import { createSignal, createMemo, Show, onSettled, For } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
-import { User, Lock, Sun, Moon, Monitor, Shield, Mail, KeyRound } from 'lucide-solid';
+import { User, Lock, Sun, Moon, Monitor, Shield, Mail, KeyRound } from '@lucide/solid';
 import { pb } from '~/services/pocketbase';
 import type { AuthMethodsList, AuthCollectionModel } from 'pocketbase';
 import { authStore } from '~/stores/auth';
@@ -178,29 +178,28 @@ export default function Profile() {
   };
 
   // ── Appearance / theme ───────────────────────────────────────────────
-  const [effectiveLabel, setEffectiveLabel] = createSignal('');
-  const updateEffectiveLabel = () => {
+  const [systemPrefersDark, setSystemPrefersDark] = createSignal(
+    typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
+  );
+  const effectiveLabel = createMemo(() => {
     const m = themeStore.mode;
-    const eff = themeStore.effective;
     if (m === 'system') {
-      setEffectiveLabel(i18nStore.t('profile.systemCurrently', { mode: i18nStore.t(themeModeKey(eff)) }));
-    } else {
-      setEffectiveLabel(i18nStore.t(themeModeKey(m)));
+      const eff = systemPrefersDark() ? 'dark' : 'light';
+      return i18nStore.t('profile.systemCurrently', { mode: i18nStore.t(themeModeKey(eff)) });
     }
-  };
-  onMount(() => {
-    updateEffectiveLabel();
-    loadSecurity();
+    return i18nStore.t(themeModeKey(m));
+  });
+  onSettled(() => {
+    void Promise.resolve().then(() => loadSecurity());
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => {
-      if (themeStore.mode === 'system') updateEffectiveLabel();
-    };
+    setSystemPrefersDark(mq.matches);
+    const onChange = () => setSystemPrefersDark(mq.matches);
     mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
   });
 
   const setTheme = (m: ThemeMode) => {
     themeStore.setMode(m);
-    updateEffectiveLabel();
   };
 
   return (
@@ -458,16 +457,16 @@ export default function Profile() {
         <div role="radiogroup" aria-label={i18nStore.t('profile.theme')} class="inline-flex rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
           <For each={['light', 'dark', 'system'] as ThemeMode[]}>{(m) => {
             const isActive = () => themeStore.mode === m;
-            const label = i18nStore.t(themeModeKey(m));
+            const label = () => i18nStore.t(themeModeKey(m));
             const Icon = m === 'light' ? Sun : m === 'dark' ? Moon : Monitor;
             return (
               <button
                 type="button"
                 role="radio"
-                aria-checked={isActive()}
+                aria-checked={isActive() ? 'true' : 'false'}
                 data-testid={`theme-${m}`}
                 onClick={() => setTheme(m)}
-                classList={{
+                class={{
                   'flex items-center gap-2 px-4 py-2 text-sm transition-colors': true,
                   'bg-blue-600 text-white': isActive(),
                   'bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700': !isActive(),
@@ -475,7 +474,7 @@ export default function Profile() {
                 }}
               >
                 <Icon size={14} />
-                {label}
+                {label()}
               </button>
             );
           }}</For>

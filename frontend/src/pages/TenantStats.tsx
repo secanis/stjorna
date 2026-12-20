@@ -1,8 +1,7 @@
-import { createSignal, Show, onMount, createEffect, on, For } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
-import { useNavigate, useParams, A } from '@solidjs/router';
-import { Package, Folder, Image, Users, HardDrive, Clock, BarChart3, RefreshCw, ArrowLeft } from 'lucide-solid';
-import type { LucideIcon } from 'lucide-solid';
+import { createSignal, Show, onSettled, createEffect, dynamicComponent, For, untrack } from 'solid-js';
+import { useNavigate, useParams } from '@solidjs/router';
+import { Package, Folder, Image, Users, HardDrive, Clock, BarChart3, RefreshCw, ArrowLeft } from '@lucide/solid';
+import type { LucideIcon } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
 import { fetchTenantStats, type StatsSnapshot, StatsFormatting } from '~/services/stats';
 import { pb } from '~/services/pocketbase';
@@ -21,8 +20,8 @@ export default function TenantStats() {
     // a superseded Refresh never overwrites the current state.
     let loadSeq = 0;
     const load = async () => {
-        const id = params.id;
-        if (!id || !authStore.isPBAdmin) return;
+        const id = untrack(() => params.id);
+        if (!id || !untrack(() => authStore.isPBAdmin)) return;
         const seq = ++loadSeq;
         const isCurrent = () => seq === loadSeq;
         setLoading(true);
@@ -42,15 +41,20 @@ export default function TenantStats() {
         }
     };
 
-    onMount(() => {
-        if (!authStore.isPBAdmin) {
-            // Non-admin landed here — bounce them.
-            navigate('/', { replace: true });
-        }
+    onSettled(() => {
+        void Promise.resolve().then(() => {
+            if (!untrack(() => authStore.isPBAdmin)) {
+                // Non-admin landed here — bounce them.
+                navigate('/', { replace: true });
+            }
+        });
     });
 
     // Initial load plus a refetch if the URL id changes (SPA nav).
-    createEffect(on(() => params.id, () => { void load(); }));
+    createEffect(
+        () => params.id,
+        () => { void load(); }
+    );
 
     const fmt = StatsFormatting.formatBytes;
     const friendly = StatsFormatting.friendlyMime;
@@ -59,9 +63,9 @@ export default function TenantStats() {
         <div class="space-y-6">
             <div class="flex items-start justify-between">
                 <div>
-                    <A href="/tenants" class="inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
+                    <a href="/tenants" class="inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white">
                         <ArrowLeft size={14} /> {i18nStore.t('stats.backToTenants')}
-                    </A>
+                    </a>
                     <h1 class="text-2xl font-bold text-gray-900 dark:text-white flex items-center gap-2 mt-1">
                         <BarChart3 size={22} /> {tenantName() || i18nStore.t('common.tenant')} {i18nStore.t('stats.title')}
                     </h1>
@@ -73,9 +77,9 @@ export default function TenantStats() {
                     </Show>
                 </div>
                 <div class="flex gap-2">
-                    <A href={`/tenants/${params.id}`} class="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-800">
+                    <a href={`/tenants/${params.id}`} class="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-800">
                         {i18nStore.t('stats.editTenant')}
-                    </A>
+                    </a>
                     <button onClick={() => load()} disabled={loading()} class="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50">
                         <RefreshCw size={14} class={loading() ? 'animate-spin' : ''} /> {i18nStore.t('stats.refresh')}
                     </button>
@@ -185,10 +189,11 @@ function SnapshotView(props: { s: StatsSnapshot; fmt: (n: number) => string; fri
 }
 
 function CountCard(props: { icon: LucideIcon; label: string; value: number; colorClass: string }) {
+    const Icon = dynamicComponent(() => props.icon);
     return (
         <div class="bg-white dark:bg-gray-800 rounded-lg p-4">
             <div class="flex items-center gap-3">
-                <Dynamic component={props.icon} size={22} class={props.colorClass} />
+                <Icon size={22} class={props.colorClass} />
                 <div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white">{props.value}</div>
                     <div class="text-xs text-gray-500 dark:text-gray-400">{props.label}</div>
@@ -199,10 +204,11 @@ function CountCard(props: { icon: LucideIcon; label: string; value: number; colo
 }
 
 function BigStat(props: { icon: LucideIcon; label: string; value: string; sub: string }) {
+    const Icon = dynamicComponent(() => props.icon);
     return (
         <div class="bg-white dark:bg-gray-800 rounded-lg p-4">
             <div class="flex items-center gap-3">
-                <Dynamic component={props.icon} size={22} class="text-gray-500 dark:text-gray-400" />
+                <Icon size={22} class="text-gray-500 dark:text-gray-400" />
                 <div class="min-w-0">
                     <div class="text-xs text-gray-500 dark:text-gray-400">{props.label}</div>
                     <div class="text-xl font-semibold text-gray-900 dark:text-white truncate">{props.value}</div>

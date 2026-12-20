@@ -1,4 +1,5 @@
 import { test, expect, getContext, getTenantId } from './helpers/test-context';
+import type { Route } from '@playwright/test';
 import PocketBase from 'pocketbase';
 
 // Each test creates its own admin PB client — the `pb` export from
@@ -186,6 +187,72 @@ test.describe('List filtering', () => {
     } finally {
       await pb.collection('media').delete(m1.id);
       await pb.collection('media').delete(m2.id);
+    }
+  });
+
+  test('products: search stays responsive while a list request is slow', async ({ page }) => {
+    const tenantId = getTenantId();
+    if (!tenantId) test.skip();
+    const pb = await getAdminPb();
+    const stamp = Date.now();
+
+    const cat = await pb.collection('categories').create({
+      tenant: tenantId,
+      name: `Slow Cat ${stamp}`,
+      slug: `slow-cat-${stamp}`,
+      active: true,
+      sort_order: 1,
+    });
+    const prodMouse = await pb.collection('products').create({
+      tenant: tenantId,
+      category: cat.id,
+      name: `Slow Search Mouse ${stamp}`,
+      slug: `slow-search-mouse-${stamp}`,
+      price: 10,
+      active: true,
+      sort_order: 1,
+    });
+    const prodOther = await pb.collection('products').create({
+      tenant: tenantId,
+      category: cat.id,
+      name: `Slow Search Keyboard ${stamp}`,
+      slug: `slow-search-keyboard-${stamp}`,
+      price: 20,
+      active: true,
+      sort_order: 2,
+    });
+    let releaseRequest!: () => void;
+    const gate = new Promise<void>((resolve) => { releaseRequest = resolve; });
+    let held = false;
+    const slowProducts = async (route: Route) => {
+      if (route.request().method() === 'GET' && !held) {
+        held = true;
+        await gate;
+      }
+      await route.continue();
+    };
+
+    try {
+      await page.goto(ctx.frontendUrl + '/products');
+      await page.waitForSelector('h1:has-text("Products")', { timeout: 15000 });
+      await expect(page.getByText(`Slow Search Mouse ${stamp}`)).toBeVisible();
+
+      await page.route('**/api/collections/products/records*', slowProducts);
+      await page.getByTestId('product-search').fill('mouse');
+
+      // The control reflects the new input immediately even while the list request is held.
+      await expect(page.getByTestId('product-search')).toHaveValue('mouse');
+      await expect(page.getByText('Loading products...')).toBeVisible();
+
+      releaseRequest();
+      await expect(page.getByText(`Slow Search Mouse ${stamp}`)).toBeVisible();
+      await expect(page.getByText(`Slow Search Keyboard ${stamp}`)).toHaveCount(0);
+    } finally {
+      releaseRequest();
+      await page.unroute('**/api/collections/products/records*', slowProducts);
+      await pb.collection('products').delete(prodMouse.id);
+      await pb.collection('products').delete(prodOther.id);
+      await pb.collection('categories').delete(cat.id);
     }
   });
 });

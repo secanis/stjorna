@@ -1,5 +1,5 @@
 import { createSignal, createMemo, For, Show } from 'solid-js';
-import { X } from 'lucide-solid';
+import { X } from '@lucide/solid';
 import { fuzzyScore } from '~/utils/fuzzy';
 import { MAX_LABELS, addLabel, normalizeLabel, removeLabel } from '~/utils/labels';
 import { i18nStore } from '~/i18n';
@@ -141,7 +141,7 @@ export default function LabelInput(props: LabelInputProps) {
             disabled={isDisabled()}
             value={query()}
             placeholder={full() ? '' : i18nStore.t('media.addLabel')}
-            aria-expanded={showDropdown()}
+            aria-expanded={showDropdown() ? 'true' : 'false'}
             aria-controls={listId()}
             aria-autocomplete="list"
             aria-activedescendant={
@@ -175,9 +175,9 @@ export default function LabelInput(props: LabelInputProps) {
                     <li
                       id={`${listId()}-option-${i()}`}
                       role="option"
-                      aria-selected={i() === activeIdx()}
+                      aria-selected={i() === activeIdx() ? 'true' : 'false'}
                       data-testid={isCreate() && props.testId ? `${props.testId}-create` : undefined}
-                      classList={{
+                      class={{
                         'px-3 py-2 cursor-pointer text-sm': true,
                         'bg-blue-600 text-white': i() === activeIdx(),
                         'text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700': i() !== activeIdx(),

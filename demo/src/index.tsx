@@ -1,24 +1,50 @@
-import { render } from 'solid-js/web';
-import { Router, Route, Navigate } from '@solidjs/router';
+import { render } from '@solidjs/web';
+import { createEffect, Show } from 'solid-js';
+import { createRouter, defineRoutes, useNavigate } from '@solidjs/router';
 import Settings from '~/pages/Settings';
 import Catalog from '~/pages/Catalog';
 import ApiLog from '~/components/ApiLog';
 import { hasSavedUrl } from '~/lib/pb';
 import './index.css';
 
-function Gate(props: { children: any }) {
-  return hasSavedUrl()() ? props.children : <Navigate href="/settings" />;
+function Redirect(props: { to: string }) {
+  const navigate = useNavigate();
+  createEffect(
+    () => props.to,
+    (to) => {
+      navigate(to, { replace: true });
+    }
+  );
+  return null;
 }
+
+function Gate() {
+  return (
+    <Show when={hasSavedUrl()()} fallback={<Redirect to="/settings" />}>
+      <Catalog />
+    </Show>
+  );
+}
+
+const routes = defineRoutes([
+  { path: '/settings', component: Settings },
+  { path: '/', component: Gate },
+  { path: '*', component: () => <Redirect to="/" /> },
+]);
+
+const Router = createRouter({ routes });
 
 render(
   () => (
     <div class="min-h-full flex flex-col">
       <Router>
-        <Route path="/settings" component={Settings} />
-        <Route path="/" component={() => <Gate><Catalog /></Gate>} />
-        <Route path="*" component={() => <Navigate href="/" />} />
+        {(props) => (
+          <>
+            {props.children}
+            <ApiLog />
+          </>
+        )}
       </Router>
-      <ApiLog />
     </div>
   ),
   document.getElementById('root')!

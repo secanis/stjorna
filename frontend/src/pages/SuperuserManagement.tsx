@@ -1,11 +1,12 @@
-import { createSignal, createResource, Show, onMount, createMemo } from 'solid-js';
+import { createSignal, Show, onSettled, createMemo, Loading, Errored, refresh } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
 import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
 import { sidebarStore } from '~/stores/sidebar';
 import Table, { Column } from '~/components/ui/Table';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
-import { Shield, Plus, KeyRound, Trash2 } from 'lucide-solid';
+import { Shield, Plus, KeyRound, Trash2 } from '@lucide/solid';
 import { confirmDialog, alertDialog } from '~/components/ui/ConfirmDialog';
 import { i18nStore } from '~/i18n';
 import { errorMessage } from '~/utils/errors';
@@ -38,7 +39,8 @@ export default function SuperuserManagement() {
   const navigate = useNavigate();
   const [initialized, setInitialized] = createSignal(false);
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     setInitialized(true);
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
@@ -48,11 +50,12 @@ export default function SuperuserManagement() {
       navigate('/', { replace: true });
     }
   });
+});
 
-  const [superusers, { refetch }] = createResource(
-    () => initialized(),
-    (ready) => (ready ? fetchSuperusers() : undefined)
-  );
+  const superusers = createMemo(async () => {
+    if (!initialized()) return [];
+    return fetchSuperusers();
+  });
 
   const [showCreate, setShowCreate] = createSignal(false);
   const [newEmail, setNewEmail] = createSignal('');
@@ -87,7 +90,7 @@ export default function SuperuserManagement() {
       setNewPassword('');
       setNewPasswordConfirm('');
       sidebarStore.bump();
-      refetch();
+      await refresh(superusers);
     } catch (err: unknown) {
       setError(errorMessage(err, i18nStore.t('superusers.failedToCreate')));
     } finally {
@@ -98,7 +101,7 @@ export default function SuperuserManagement() {
   const toggleActive = async (su: Superuser) => {
     try {
       await pb.collection('_superusers').update(su.id, { active: !su.active });
-      refetch();
+      await refresh(superusers);
     } catch (err: unknown) {
       void alertDialog(i18nStore.t('superusers.failedToUpdateStatus', { msg: errorMessage(err) }));
     }
@@ -132,7 +135,7 @@ export default function SuperuserManagement() {
     try {
       await pb.collection('_superusers').delete(id);
       sidebarStore.bump();
-      refetch();
+      await refresh(superusers);
     } catch (err: unknown) {
       void alertDialog(i18nStore.t('superusers.failedToDelete', { msg: errorMessage(err) }));
     }
@@ -309,18 +312,21 @@ export default function SuperuserManagement() {
         </div>
       </Show>
 
-      <Show when={superusers.loading}>
-        <div class="text-gray-500 dark:text-gray-400">{i18nStore.t('superusers.loading')}</div>
-      </Show>
-
-      <Show when={!superusers.loading && superusers()}>
-        <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
-          <Table
-            columns={columns()}
-            data={(superusers() || []) as unknown as Record<string, unknown>[]}
-            emptyMessage={i18nStore.t('superusers.empty')}
-          />
-        </div>
+      <Show
+        when={initialized()}
+        fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('superusers.loading')}</div>}
+      >
+        <Errored fallback={(err) => <LoadError error={err()} />}>
+          <Loading fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('superusers.loading')}</div>}>
+            <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
+              <Table
+                columns={columns()}
+                data={(superusers() || []) as unknown as Record<string, unknown>[]}
+                emptyMessage={i18nStore.t('superusers.empty')}
+              />
+            </div>
+          </Loading>
+        </Errored>
       </Show>
     </div>
   );
