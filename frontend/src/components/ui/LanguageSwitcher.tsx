@@ -13,9 +13,9 @@ export default function LanguageSwitcher() {
           <button
             type="button"
             onClick={() => i18nStore.setLocale(l.code)}
-            aria-pressed={i18nStore.locale === l.code}
+            aria-pressed={i18nStore.locale === l.code ? 'true' : 'false'}
             data-testid={`locale-${l.code}`}
-            classList={{
+            class={{
               'flex-1 px-2 py-1 rounded text-xs font-medium transition-colors': true,
               'bg-blue-600 text-white': i18nStore.locale === l.code,
               'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700': i18nStore.locale !== l.code,

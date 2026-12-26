@@ -1,6 +1,6 @@
-import { createSignal, Show, For, createEffect, on } from 'solid-js';
-import { A, useLocation } from '@solidjs/router';
-import { LayoutDashboard, Settings, Users, Building2, Folder, Image, Package, BookOpen, History, KeyRound, BarChart3, Info, Shield, ChevronRight, ChevronDown, Code, type LucideIcon } from 'lucide-solid';
+import { createSignal, createMemo, Show, For, createEffect } from 'solid-js';
+import { useLocation } from '@solidjs/router';
+import { LayoutDashboard, Settings, Users, Building2, Folder, Image, Package, BookOpen, History, KeyRound, BarChart3, Info, Shield, ChevronRight, ChevronDown, Code, type LucideIcon } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
 import { sidebarStore } from '~/stores/sidebar';
 import { tenantStore } from '~/stores/tenant';
@@ -62,13 +62,13 @@ export default function Sidebar() {
     // Sequence guard: a slow response for a previous tenant must not
     // overwrite the badges of the current one.
     let countsSeq = 0;
-    const fetchCounts = async () => {
+    const fetchCounts = async (flags: { isPBAdmin: boolean; isEditorOrAbove: boolean }) => {
         const seq = ++countsSeq;
         const ok = () => seq === countsSeq;
 
         const tenant = getCurrentTenant();
 
-        if (authStore.isPBAdmin) {
+        if (flags.isPBAdmin) {
             try {
                 const tenants = await pb.collection('tenants').getList(1, 1);
                 ok() && setTenantsCount(tenants.totalItems);
@@ -97,7 +97,7 @@ export default function Sidebar() {
             }
         } else {
             const filter = tenantFilter(tenant);
-            if (authStore.isEditorOrAbove()) {
+            if (flags.isEditorOrAbove) {
                 try {
                     const media = await pb.collection('media').getList(1, 1, { filter });
                     ok() && setMediaCount(media.totalItems);
@@ -129,9 +129,18 @@ export default function Sidebar() {
     // Fetch counts once on mount and again on any tenant change or CRUD
     // bump. tenantStore is bumped by switchTenant, login-time tenant
     // resolution and logout; sidebarStore by create/update/delete.
-    createEffect(on(() => [tenantStore.version, sidebarStore.version], () => { void fetchCounts(); }));
+    createEffect(
+        () => ({
+            versions: [tenantStore.version, sidebarStore.version] as const,
+            isPBAdmin: authStore.isPBAdmin,
+            isEditorOrAbove: authStore.isEditorOrAbove(),
+        }),
+        ({ isPBAdmin, isEditorOrAbove }) => {
+            void fetchCounts({ isPBAdmin, isEditorOrAbove });
+        }
+    );
 
-    const visibleItems = () => {
+    const visibleItems = createMemo(() => {
         const filtered = baseNavItems.filter((item) => {
             if (!item.roles) return true;
             const roles = [...item.roles];
@@ -147,7 +156,7 @@ export default function Sidebar() {
             filtered.push(settingsItem());
         }
         return filtered;
-    };
+    });
 
     return (
         // Sticky + h-screen keeps the sidebar pinned to the viewport
@@ -172,9 +181,9 @@ export default function Sidebar() {
 
                         return (
                             <>
-                                <A
+                                <a
                                     href={itemPath()}
-                                    classList={{
+                                    class={{
                                         'flex items-center gap-3 px-3 py-2 rounded-lg transition-colors': true,
                                         'bg-blue-600 text-gray-900 dark:text-white': parentActive(),
                                         'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700': !parentActive(),
@@ -191,7 +200,7 @@ export default function Sidebar() {
                                 </Show>
                                 <Show when={item.showCount && item.path === '/media'}>
                                         <span
-                                            classList={{
+                                            class={{
                                                 'text-xs px-2 py-0.5 rounded-full': true,
                                                 'bg-blue-700 text-white': parentActive(),
                                                 'bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-400': !parentActive(),
@@ -202,7 +211,7 @@ export default function Sidebar() {
                                     </Show>
                                     <Show when={item.showCount && item.path === '/categories'}>
                                         <span
-                                            classList={{
+                                            class={{
                                                 'text-xs px-2 py-0.5 rounded-full': true,
                                                 'bg-blue-700 text-white': parentActive(),
                                                 'bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-400': !parentActive(),
@@ -213,7 +222,7 @@ export default function Sidebar() {
                                     </Show>
                                     <Show when={item.showCount && item.path === '/products'}>
                                         <span
-                                            classList={{
+                                            class={{
                                                 'text-xs px-2 py-0.5 rounded-full': true,
                                                 'bg-blue-700 text-white': parentActive(),
                                                 'bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-400': !parentActive(),
@@ -224,7 +233,7 @@ export default function Sidebar() {
                                     </Show>
                                     <Show when={item.showCount && item.path === '/users'}>
                                         <span
-                                            classList={{
+                                            class={{
                                                 'text-xs px-2 py-0.5 rounded-full': true,
                                                 'bg-blue-700 text-white': parentActive(),
                                                 'bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-400': !parentActive(),
@@ -235,7 +244,7 @@ export default function Sidebar() {
                                     </Show>
                                     <Show when={item.showCount && item.path === '/tenants'}>
                                         <span
-                                            classList={{
+                                            class={{
                                                 'text-xs px-2 py-0.5 rounded-full': true,
                                                 'bg-blue-700 text-white': parentActive(),
                                                 'bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-400': !parentActive(),
@@ -246,7 +255,7 @@ export default function Sidebar() {
                                     </Show>
                                     <Show when={item.showCount && item.path === '/api-keys'}>
                                         <span
-                                            classList={{
+                                            class={{
                                                 'text-xs px-2 py-0.5 rounded-full': true,
                                                 'bg-blue-700 text-white': parentActive(),
                                                 'bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-400': !parentActive(),
@@ -255,23 +264,23 @@ export default function Sidebar() {
                                             {apiKeysCount() ?? '-'}
                                         </span>
                                     </Show>
-                                </A>
+                                </a>
                                 <Show when={item.children && (parentActive() || isChildActive())}>
                                     <div class="ml-6 mt-1 space-y-1">
                                         <For each={item.children}>
                                             {(child) => {
                                                 const childActive = () => location.pathname === child.path || (child.path !== '/' && location.pathname.startsWith(child.path || ''));
                                                 return (
-                                                    <A
+                                                    <a
                                                         href={child.path || ''}
-                                                        classList={{
+                                                        class={{
                                                             'block px-3 py-1.5 rounded-lg text-sm transition-colors': true,
                                                             'bg-blue-600 text-gray-900 dark:text-white': childActive(),
                                                             'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700': !childActive(),
                                                         }}
                                                     >
                                                         {i18nStore.t(child.label)}
-                                                    </A>
+                                                    </a>
                                                 );
                                             }}
                                         </For>
@@ -288,9 +297,9 @@ export default function Sidebar() {
                 text is dimmed and smaller to match "part of the product
                 chrome" rather than a primary destination. */}
             <div class="pt-4 mt-4 border-t border-gray-200 dark:border-gray-700">
-                <A
+                <a
                     href="/about"
-                    classList={{
+                    class={{
                         'flex items-center gap-2 px-3 py-1.5 rounded-md text-xs transition-colors': true,
                         'text-blue-600 dark:text-blue-400': location.pathname === '/about',
                         'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white': location.pathname !== '/about',
@@ -298,7 +307,7 @@ export default function Sidebar() {
                 >
                     <Info size={14} />
                     <span>{i18nStore.t('nav.about')}</span>
-                </A>
+                </a>
             </div>
         </aside>
     );

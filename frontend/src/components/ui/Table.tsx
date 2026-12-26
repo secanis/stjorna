@@ -1,4 +1,5 @@
-import { For, Show, JSX } from 'solid-js';
+import { For, Show } from 'solid-js';
+import type { JSX } from '@solidjs/web';
 import { i18nStore } from '~/i18n';
 
 export interface Column {

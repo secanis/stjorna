@@ -1,5 +1,5 @@
-import type { JSX } from 'solid-js';
-import { Info } from 'lucide-solid';
+import type { JSX } from '@solidjs/web';
+import { Info } from '@lucide/solid';
 
 export default function DescriptionBlock(props: { children: JSX.Element }) {
   return (

@@ -1,10 +1,10 @@
-import { createSignal, Show, onMount } from 'solid-js';
+import { createSignal, Show, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
 import { errorMessage } from '~/utils/errors';
-import { Save, Send, Mail } from 'lucide-solid';
+import { Save, Send, Mail } from '@lucide/solid';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 import DescriptionBlock from '~/components/settings/DescriptionBlock';
 
@@ -48,7 +48,8 @@ export default function SmtpSettings() {
   const [testError, setTestError] = createSignal('');
   const [testSuccess, setTestSuccess] = createSignal('');
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -80,6 +81,7 @@ export default function SmtpSettings() {
       setLoading(false);
     }
   });
+});
 
   const showSuccess = (msg: string) => {
     setSuccess(msg);

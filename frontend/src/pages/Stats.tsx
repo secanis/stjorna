@@ -1,7 +1,6 @@
-import { createSignal, Show, createEffect, on, For } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
-import { Package, Folder, Image, Users, HardDrive, Clock, BarChart3, RefreshCw } from 'lucide-solid';
-import type { LucideIcon } from 'lucide-solid';
+import { createSignal, Show, createEffect, dynamicComponent, For, untrack } from 'solid-js';
+import { Package, Folder, Image, Users, HardDrive, Clock, BarChart3, RefreshCw } from '@lucide/solid';
+import type { LucideIcon } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
 import { tenantStore } from '~/stores/tenant';
 import { fetchMyStats, fetchTenantStats, type StatsSnapshot, StatsFormatting } from '~/services/stats';
@@ -23,7 +22,7 @@ export default function Stats() {
         setError(null);
         try {
             // Admin → pass current tenant. Tenant user → server uses JWT.
-            if (authStore.isPBAdmin) {
+            if (untrack(() => authStore.isPBAdmin)) {
                 // For admin, /stats reads current tenant (if any). Fall back to fetching
                 // the first tenant so the page isn't empty.
                 const tenant = (() => {
@@ -34,7 +33,7 @@ export default function Stats() {
                     }
                 })();
                 if (!tenant) {
-                    throw new Error(i18nStore.t('stats.pickTenant'));
+                    throw new Error(untrack(() => i18nStore.t('stats.pickTenant')));
                 }
                 const snap = await fetchTenantStats(tenant);
                 if (isCurrent()) setSnapshot(snap);
@@ -50,7 +49,10 @@ export default function Stats() {
     };
 
     // Initial load plus a refetch whenever the active tenant changes.
-    createEffect(on(() => tenantStore.version, () => { void load(); }));
+    createEffect(
+        () => tenantStore.version,
+        () => { void load(); }
+    );
 
     const fmt = StatsFormatting.formatBytes;
     const friendly = StatsFormatting.friendlyMime;
@@ -179,10 +181,11 @@ function SnapshotView(props: { s: StatsSnapshot; fmt: (n: number) => string; fri
 }
 
 function CountCard(props: { icon: LucideIcon; label: string; value: number; colorClass: string }) {
+    const Icon = dynamicComponent(() => props.icon);
     return (
         <div class="bg-white dark:bg-gray-800 rounded-lg p-4">
             <div class="flex items-center gap-3">
-                <Dynamic component={props.icon} size={22} class={props.colorClass} />
+                <Icon size={22} class={props.colorClass} />
                 <div>
                     <div class="text-2xl font-bold text-gray-900 dark:text-white">{props.value}</div>
                     <div class="text-xs text-gray-500 dark:text-gray-400">{props.label}</div>
@@ -193,10 +196,11 @@ function CountCard(props: { icon: LucideIcon; label: string; value: number; colo
 }
 
 function BigStat(props: { icon: LucideIcon; label: string; value: string; sub: string }) {
+    const Icon = dynamicComponent(() => props.icon);
     return (
         <div class="bg-white dark:bg-gray-800 rounded-lg p-4">
             <div class="flex items-center gap-3">
-                <Dynamic component={props.icon} size={22} class="text-gray-500 dark:text-gray-400" />
+                <Icon size={22} class="text-gray-500 dark:text-gray-400" />
                 <div class="min-w-0">
                     <div class="text-xs text-gray-500 dark:text-gray-400">{props.label}</div>
                     <div class="text-xl font-semibold text-gray-900 dark:text-white truncate">{props.value}</div>

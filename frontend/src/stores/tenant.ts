@@ -10,12 +10,12 @@
  * directly):
  *
  *  - `authStore.currentTenant` flips *before* the page React world
- *    has had a chance to re-render. createResource source signals
- *    track getter calls reactively, but most pages used to read
- *    `getCurrentTenant()` *imperatively* (a plain function call) at
- *    the top of their fetcher. Without a tracked subscription, a
- *    switch-tenant mutation had no effect on the resource — the
- *    page showed stale data from the previous tenant.
+ *    has had a chance to re-render. Reactive reads of this counter
+ *    are tracked, but most pages used to read `getCurrentTenant()`
+ *    *imperatively* (a plain function call) inside their fetcher.
+ *    Without a tracked subscription, a switch-tenant mutation had
+ *    no effect on the fetch — the page showed stale data from the
+ *    previous tenant.
  *
  *  - Sidebar's count badges need to recompute on tenant change
  *    too. They used to listen for `sidebarStore.version`, which is
@@ -24,11 +24,10 @@
  * Both now subscribe to `tenantStore.version`. Subscribers:
  *   - Sidebar (via the same effect it already had, now also
  *     tracking tenantStore.version).
- *   - All tenant-scoped createResource sources (MediaList,
+ *   - All tenant-scoped async computations (MediaList,
  *     CategoryList, ProductList, Activities, Dashboard,
- *     UserManagement, the rest) include `tenantStore.version()` in
- *     their source accessor so they refetch when the active tenant
- *     changes.
+ *     UserManagement, the rest) read `tenantStore.version` so they
+ *     refetch when the active tenant changes.
  */
 
 import { createSignal } from 'solid-js';

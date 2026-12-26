@@ -1,9 +1,9 @@
-import { createSignal, Show, onMount } from 'solid-js';
+import { createSignal, Show, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
-import { Save, RefreshCw, Copy, Check } from 'lucide-solid';
+import { Save, RefreshCw, Copy, Check } from '@lucide/solid';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 import DescriptionBlock from '~/components/settings/DescriptionBlock';
 import { errorMessage } from '~/utils/errors';
@@ -62,7 +62,8 @@ export default function InstanceSettings() {
     }
   };
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -89,6 +90,7 @@ export default function InstanceSettings() {
       setLoading(false);
     }
   });
+});
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();

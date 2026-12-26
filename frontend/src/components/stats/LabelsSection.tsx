@@ -1,5 +1,5 @@
 import { For, Show } from 'solid-js';
-import { Tag } from 'lucide-solid';
+import { Tag } from '@lucide/solid';
 import type { LabelCount } from '~/services/stats';
 import { i18nStore } from '~/i18n';
 

@@ -1,4 +1,4 @@
-import { createSignal, Show, onMount, createEffect, on } from 'solid-js';
+import { createSignal, Show, onSettled, createEffect } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -64,7 +64,7 @@ export default function Settings() {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -81,7 +81,11 @@ export default function Settings() {
   // Re-load settings whenever the active tenant changes (switchTenant
   // bumps tenantStore.version), so the form never shows a previous
   // tenant's stale data.
-  createEffect(on(() => tenantStore.version, () => { void loadTenantSettings(); }, { defer: true }));
+  createEffect(
+    () => tenantStore.version,
+    () => { void loadTenantSettings(); },
+    { defer: true }
+  );
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();

@@ -1,5 +1,5 @@
-import { createSignal, Show, onMount, For } from 'solid-js';
-import { useNavigate, useParams, useLocation, A } from '@solidjs/router';
+import { createSignal, Show, onSettled, For } from 'solid-js';
+import { useNavigate, useParams, useLocation } from '@solidjs/router';
 import { ClientResponseError } from 'pocketbase';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -9,7 +9,7 @@ import type { Tenant, TenantThemeConfig } from '~/types';
 import { parseThemeConfig, buildThemeConfig, asTrimmedString } from '~/utils/themeConfig';
 import { errorMessage } from '~/utils/errors';
 import ThemeConfigFields, { type ThemeFields } from '~/components/tenants/ThemeConfigFields';
-import { ArrowLeft, Save, UserPlus, X, BarChart3 } from 'lucide-solid';
+import { ArrowLeft, Save, UserPlus, X, BarChart3 } from '@lucide/solid';
 import BackupSection from '~/components/backup/BackupSection';
 import Combobox from '~/components/ui/Combobox';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
@@ -109,7 +109,7 @@ export default function TenantSettings() {
   // first AVAILABLE_LIMIT users (by email) are listed instead of
   // downloading the whole users table; typing a term narrows the list
   // server-side via /api/stjorna/users/search (superuser substring
-  // match). TenantSettings is PB-admin only (gated in onMount).
+  // match). TenantSettings is PB-admin only (gated in onSettled).
   const AVAILABLE_LIMIT = 200;
   let availableSeq = 0;
   const loadAvailableUsers = async () => {
@@ -141,7 +141,8 @@ export default function TenantSettings() {
     }
   };
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -191,6 +192,7 @@ export default function TenantSettings() {
 
     await loadTenantUsers();
   });
+});
 
   const handleSubmit = async (e: Event) => {
     e.preventDefault();
@@ -410,13 +412,13 @@ export default function TenantSettings() {
               {i18nStore.t('tenants.statisticsHint')}
             </div>
           </div>
-          <A
+          <a
             href={`/tenants/${tenantId()}/stats`}
             class="inline-flex items-center gap-1 text-sm px-3 py-1.5 rounded border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-700"
           >
             <BarChart3 size={14} />
             {i18nStore.t('tenants.viewStats')}
-          </A>
+          </a>
         </div>
       </Show>
 

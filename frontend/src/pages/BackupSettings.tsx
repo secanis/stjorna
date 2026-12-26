@@ -1,4 +1,4 @@
-import { createSignal, createMemo, Show, onMount } from 'solid-js';
+import { createSignal, createMemo, Show, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb } from '~/services/pocketbase';
 import { authStore } from '~/stores/auth';
@@ -7,7 +7,7 @@ import { errorMessage } from '~/utils/errors';
 import { PRIMARY_BUTTON_CLASSES } from '~/styles/colors';
 import DescriptionBlock from '~/components/settings/DescriptionBlock';
 import Table, { Column } from '~/components/ui/Table';
-import { Database, Plus, Download, Trash2, Save, CalendarClock } from 'lucide-solid';
+import { Database, Plus, Download, Trash2, Save, CalendarClock } from '@lucide/solid';
 import { confirmDialog } from '~/components/ui/ConfirmDialog';
 
 interface Backup {
@@ -42,7 +42,8 @@ export default function BackupSettings() {
   const [cronMaxKeep, setCronMaxKeep] = createSignal(3);
   const [savingAuto, setSavingAuto] = createSignal(false);
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -62,6 +63,7 @@ export default function BackupSettings() {
       console.warn('Failed to load backup settings:', errorMessage(e));
     }
   });
+});
 
   const loadBackups = async () => {
     setLoading(true);

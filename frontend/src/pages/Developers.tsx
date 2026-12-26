@@ -1,5 +1,5 @@
 import { createSignal, Show } from 'solid-js';
-import { BookOpen, Check, Copy, Globe, KeyRound, Link2 } from 'lucide-solid';
+import { BookOpen, Check, Copy, Globe, KeyRound, Link2 } from '@lucide/solid';
 import { i18nStore } from '~/i18n';
 import { getConfiguredPbUrl } from '~/services/config';
 

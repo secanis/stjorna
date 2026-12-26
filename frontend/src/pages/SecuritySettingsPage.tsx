@@ -1,6 +1,6 @@
-import { onMount } from 'solid-js';
+import { onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
-import { Shield } from 'lucide-solid';
+import { Shield } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
 import SecuritySettings from '~/components/settings/SecuritySettings';
@@ -9,7 +9,8 @@ import DescriptionBlock from '~/components/settings/DescriptionBlock';
 export default function SecuritySettingsPage() {
   const navigate = useNavigate();
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -19,6 +20,7 @@ export default function SecuritySettingsPage() {
       return;
     }
   });
+});
 
   return (
     <div class="space-y-6 max-w-3xl">

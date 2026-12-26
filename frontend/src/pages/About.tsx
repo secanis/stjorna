@@ -1,5 +1,5 @@
-import { createSignal, onMount, Show, For } from 'solid-js';
-import { Code, Globe, Hash, Calendar, Info } from 'lucide-solid';
+import { createSignal, onSettled, Show, For } from 'solid-js';
+import { Code, Globe, Hash, Calendar, Info } from '@lucide/solid';
 import { authStore } from '~/stores/auth';
 import { i18nStore } from '~/i18n';
 import { errorMessage } from '~/utils/errors';
@@ -44,7 +44,7 @@ const DEPENDENCIES = [
         role: 'frontend',
     },
     {
-        name: 'lucide-solid',
+        name: '@lucide/solid',
         description: 'Icon library (SolidJS bindings for Lucide)',
         license: 'ISC',
         url: 'https://lucide.dev',
@@ -122,7 +122,8 @@ export default function About() {
     const [versionInfo, setVersionInfo] = createSignal<VersionInfo | null>(null);
     const [loadError, setLoadError] = createSignal<string | null>(null);
 
-    onMount(async () => {
+    onSettled(() => {
+  void Promise.resolve().then(async () => {
         // /version.json is emitted by scripts/generate-version.mjs at build
         // time and ships under public/. Treat a 404 (e.g. older image
         // predating the script) as "unknown version" rather than a hard error.
@@ -142,6 +143,7 @@ export default function About() {
             setLoadError(errorMessage(e, String(e)));
         }
     });
+});
 
     return (
         <div class="max-w-3xl mx-auto p-6 space-y-6">

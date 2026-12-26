@@ -1,6 +1,7 @@
-import { createSignal, createResource, createMemo, Show, For, onMount } from 'solid-js';
-import { A, useNavigate } from '@solidjs/router';
-import { FileText, Video, Globe } from 'lucide-solid';
+import { createSignal, createMemo, Show, For, onSettled, Loading, Errored, refresh } from 'solid-js';
+import LoadError from '~/components/ui/LoadError';
+import { useNavigate } from '@solidjs/router';
+import { FileText, Video, Globe } from '@lucide/solid';
 import Table, { Column } from '~/components/ui/Table';
 import { i18nStore } from '~/i18n';
 import { pb, tenantFilter, toSortExpr } from '~/services/pocketbase';
@@ -43,7 +44,8 @@ async function fetchLabelOptions(): Promise<string[]> {
 export default function MediaList() {
   const navigate = useNavigate();
 
-  onMount(async () => {
+  onSettled(() => {
+  void Promise.resolve().then(async () => {
     if (!authStore.isAuthenticated()) {
       navigate('/login', { replace: true });
       return;
@@ -53,9 +55,10 @@ export default function MediaList() {
       return;
     }
   });
+});
 
   let searchInputRef: HTMLInputElement | undefined;
-  onMount(() => searchInputRef?.focus());
+  onSettled(() => searchInputRef?.focus());
 
   const [page, setPage] = createSignal(1);
   const [sortKey, setSortKey] = createSignal('created');
@@ -64,9 +67,18 @@ export default function MediaList() {
   const [filterLabel, setFilterLabel] = createSignal('');
   const [search, setSearch] = createSignal('');
 
-  const [labelOptions] = createResource(
-    () => [tenantStore.version, sidebarStore.version] as const,
-    fetchLabelOptions,
+  const labelOptions = createMemo(
+    async () => {
+      void tenantStore.version;
+      void sidebarStore.version;
+      try {
+        return await fetchLabelOptions();
+      } catch (e: unknown) {
+        console.warn('[MediaList] failed to load labels:', errorMessage(e));
+        return [] as string[];
+      }
+    },
+    { loadingValue: [] as string[] },
   );
 
   // tenantStore.version inside the source accessor makes the resource
@@ -74,10 +86,16 @@ export default function MediaList() {
   // imperative getCurrentTenant() call inside fetchMedia wouldn't
   // trigger a refetch and the page would still show the previous
   // tenant's records after the user switched tenant via the header.
-  const [data, { refetch }] = createResource(
-    () => ({ page: page(), sortKey: sortKey(), sortDir: sortDir(), filterType: filterType(), search: search(), label: filterLabel(), tenantVersion: tenantStore.version }),
-    fetchMedia
-  );
+  const dataKey = () => ({
+    page: page(),
+    sortKey: sortKey(),
+    sortDir: sortDir(),
+    filterType: filterType(),
+    search: search(),
+    label: filterLabel(),
+    tenantVersion: tenantStore.version,
+  });
+  const data = createMemo(() => fetchMedia(dataKey()));
 
   const handleSort = (key: string, dir: 'asc' | 'desc') => {
     setSortKey(key);
@@ -90,7 +108,7 @@ export default function MediaList() {
     try {
       await pb.collection('media').delete(id);
       sidebarStore.bump();
-      refetch();
+      await refresh(data);
     } catch (e: unknown) {
       void alertDialog(i18nStore.t('common.failedToDelete', { msg: errorMessage(e) }));
     }
@@ -199,9 +217,9 @@ export default function MediaList() {
       <div class="flex items-center justify-between">
         <h1 class="text-2xl font-bold text-gray-900 dark:text-white">{i18nStore.t('media.title')}</h1>
         <Show when={authStore.isEditorOrAbove()}>
-          <A href="/media/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.media} px-4 py-2 rounded font-medium transition-colors`}>
+          <a href="/media/new" class={`${ENTITY_TYPE_BUTTON_CLASSES.media} px-4 py-2 rounded font-medium transition-colors`}>
             {i18nStore.t('media.addMedia')}
-          </A>
+          </a>
         </Show>
       </div>
 
@@ -241,21 +259,19 @@ export default function MediaList() {
             testId="media-label-filter"
             value={filterLabel()}
             onChange={(v) => { setFilterLabel(v); setPage(1); }}
-            options={(labelOptions() || []).map((label) => ({ value: label, label }))}
+            options={labelOptions().map((label) => ({ value: label, label }))}
             placeholder={i18nStore.t('media.allLabels')}
             clearLabel={i18nStore.t('media.allLabels')}
           />
         </div>
       </div>
 
-      <Show
-        when={!data.loading}
-        fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('media.loading')}</div>}
-      >
-        <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
+      <Errored fallback={(err) => <LoadError error={err()} />}>
+        <Loading on={dataKey()} fallback={<div class="text-gray-500 dark:text-gray-400">{i18nStore.t('media.loading')}</div>}>
+          <div class="bg-white dark:bg-gray-800 rounded-lg overflow-hidden">
           <Table
             columns={columns()}
-            data={(data()?.items || []) as unknown as Record<string, unknown>[]}
+            data={(data().items || []) as unknown as Record<string, unknown>[]}
             sortKey={sortKey()}
             sortDir={sortDir()}
             onSort={handleSort}
@@ -264,7 +280,7 @@ export default function MediaList() {
           />
         </div>
 
-        <Show when={data()?.totalPages && data()!.totalPages > 1}>
+        <Show when={data().totalPages && data().totalPages > 1}>
           <div class="flex gap-2">
             <button
               onClick={() => setPage(p => Math.max(1, p - 1))}
@@ -274,18 +290,19 @@ export default function MediaList() {
               {i18nStore.t('common.previous')}
             </button>
             <span class="text-gray-500 dark:text-gray-400 py-1 px-3">
-              {i18nStore.t('common.pageOf', { page: page(), total: data()?.totalPages || 1 })}
+              {i18nStore.t('common.pageOf', { page: page(), total: data().totalPages || 1 })}
             </span>
             <button
               onClick={() => setPage(p => p + 1)}
-              disabled={page() >= (data()?.totalPages || 1)}
+              disabled={page() >= (data().totalPages || 1)}
               class="px-3 py-1 bg-gray-50 dark:bg-gray-700 rounded text-gray-900 dark:text-white disabled:opacity-50"
             >
               {i18nStore.t('common.next')}
             </button>
           </div>
         </Show>
-      </Show>
+        </Loading>
+      </Errored>
     </div>
   );
 }

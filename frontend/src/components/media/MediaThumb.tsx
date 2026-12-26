@@ -1,5 +1,5 @@
 import { Show } from 'solid-js';
-import { Video, FileText } from 'lucide-solid';
+import { Video, FileText } from '@lucide/solid';
 import { getMediaFileUrl, isAwaitingFileToken } from '~/utils/mediaUrl';
 import type { Media } from '~/types';
 

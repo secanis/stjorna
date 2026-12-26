@@ -1,4 +1,4 @@
-import { createSignal, Show, onMount } from 'solid-js';
+import { createSignal, Show, onSettled } from 'solid-js';
 import { useNavigate } from '@solidjs/router';
 import { pb, recreatePb, saveToken, clearToken, getTokenRaw, getApiKeyRaw, pbUrl, toggleTheme, getTheme } from '~/lib/pb';
 export default function Settings() {
@@ -10,7 +10,9 @@ export default function Settings() {
     const [saving, setSaving] = createSignal(false);
     const [saveError, setSaveError] = createSignal<string | null>(null);
 
-    onMount(() => setUrl(pbUrl()));
+    onSettled(() => {
+        setUrl(pbUrl());
+    });
 
     async function save(e: Event) {
         e.preventDefault();

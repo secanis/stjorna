@@ -1,4 +1,5 @@
-import { ParentProps, createEffect } from 'solid-js';
+import { createEffect } from 'solid-js';
+import type { ParentProps } from 'solid-js';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import MfaBanner from './MfaBanner';
@@ -8,9 +9,12 @@ import { tenantTheme } from '~/stores/tenantTheme';
 export default function Layout(props: ParentProps) {
   // (Re)load the per-tenant theme whenever the selected tenant changes
   // (and clear it for PB admins, who have no tenant selected).
-  createEffect(() => {
-    void tenantTheme.load(authStore.currentTenant ?? null);
-  });
+  createEffect(
+    () => authStore.currentTenant ?? null,
+    (tenantId) => {
+      void tenantTheme.load(tenantId);
+    }
+  );
 
   return (
     <div class="flex min-h-screen bg-gray-50 dark:bg-gray-900">

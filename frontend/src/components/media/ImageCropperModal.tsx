@@ -1,4 +1,4 @@
-import { Show, onCleanup, onMount } from 'solid-js';
+import { Show, onSettled } from 'solid-js';
 import ImageCropper from './ImageCropper';
 import { i18nStore } from '~/i18n';
 
@@ -18,12 +18,9 @@ export default function ImageCropperModal(props: ImageCropperModalProps) {
     }
   };
 
-  onMount(() => {
+  onSettled(() => {
     document.addEventListener('keydown', handleKeyDown);
-  });
-
-  onCleanup(() => {
-    document.removeEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   });
 
   return (

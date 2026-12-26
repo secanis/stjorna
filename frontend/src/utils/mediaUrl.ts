@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js';
+import { createSignal, flush } from 'solid-js';
 import { pb } from '~/services/pocketbase';
 import { getConfiguredPbUrl } from '~/services/config';
 
@@ -62,11 +62,13 @@ async function refreshFileToken(): Promise<void> {
 // monkey-patching pb.files.getToken() across all imports.
 export function _setCachedFileTokenForTest(token: string): void {
     setFileToken(token);
+    flush();
     cachedAt = Date.now();
 }
 
 export function _clearCachedFileTokenForTest(): void {
     setFileToken('');
+    flush();
     cachedAt = 0;
 }
 
