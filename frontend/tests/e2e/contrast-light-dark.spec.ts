@@ -1,4 +1,5 @@
 import { test, expect, getContext } from './helpers/test-context';
+import { computedColor, computedColors } from './helpers/color';
 
 const GRAY_700 = 'rgb(55, 65, 81)';
 const WHITE = 'rgb(255, 255, 255)';
@@ -15,13 +16,13 @@ test.describe('Color contrast (light mode)', () => {
     await page.locator('[data-testid="theme-light"]').click();
     await page.waitForTimeout(300);
 
-    const darkColor = await page.locator('[data-testid="theme-dark"]').evaluate(el => getComputedStyle(el).color);
+    const darkColor = await computedColor(page.locator('[data-testid="theme-dark"]'));
     expect(darkColor).toBe('rgb(17, 24, 39)');
 
-    const systemColor = await page.locator('[data-testid="theme-system"]').evaluate(el => getComputedStyle(el).color);
+    const systemColor = await computedColor(page.locator('[data-testid="theme-system"]'));
     expect(systemColor).toBe('rgb(17, 24, 39)');
 
-    const captionColor = await page.locator('[data-testid="theme-effective"]').evaluate(el => getComputedStyle(el.parentElement!).color);
+    const captionColor = await computedColor(page.locator('[data-testid="theme-effective"]'), 'color');
     expect(captionColor).toBe('rgb(75, 85, 99)');
   });
 
@@ -33,7 +34,7 @@ test.describe('Color contrast (light mode)', () => {
     await page.locator('[data-testid="theme-dark"]').click();
     await page.waitForTimeout(300);
 
-    const darkActiveColor = await page.locator('[data-testid="theme-dark"]').evaluate(el => getComputedStyle(el).color);
+    const darkActiveColor = await computedColor(page.locator('[data-testid="theme-dark"]'));
     expect(darkActiveColor).toBe(WHITE);
   });
 
@@ -51,7 +52,7 @@ test.describe('Color contrast (light mode)', () => {
     const all = await labels.all();
     expect(all.length).toBeGreaterThan(0);
     for (const label of all) {
-      const color = await label.evaluate(el => getComputedStyle(el).color);
+      const color = await computedColor(label);
       expect(color, await label.textContent()).toBe(GRAY_700);
     }
   });
@@ -68,7 +69,7 @@ test.describe('Color contrast (light mode)', () => {
     // The active chip - find one with bg-blue-600 inside the type filter chips div
     const activeChip = page.locator('div.flex.flex-wrap.gap-1\\.5 button.bg-blue-600').first();
     await expect(activeChip).toBeVisible();
-    const color = await activeChip.evaluate(el => getComputedStyle(el).color);
+    const color = await computedColor(activeChip);
     expect(color).toBe(WHITE);
   });
 
@@ -86,7 +87,7 @@ test.describe('Color contrast (light mode)', () => {
     // bg-blue-600 for its active locale.
     const activeChip = page.locator('div.flex.gap-1\\.5:not(.flex-wrap) button.bg-blue-600').first();
     await expect(activeChip).toHaveText(/created/);
-    const color = await activeChip.evaluate(el => getComputedStyle(el).color);
+    const color = await computedColor(activeChip);
     expect(color).toBe(WHITE);
   });
 
@@ -99,11 +100,8 @@ test.describe('Color contrast (light mode)', () => {
     // Find the count badge inside the active /media link
     const badge = page.locator('a[href="/media"] span').last();
     await expect(badge).toBeVisible();
-    const info = await badge.evaluate(el => ({
-      bg: getComputedStyle(el).backgroundColor,
-      color: getComputedStyle(el).color,
-    }));
-    expect(info.bg).toBe(BLUE_700);
+    const info = await computedColors(badge);
+    expect(info.backgroundColor).toBe(BLUE_700);
     expect(info.color).toBe(WHITE);
   });
 
@@ -116,12 +114,9 @@ test.describe('Color contrast (light mode)', () => {
     await page.waitForTimeout(800);
     let btn = page.locator('a[href="/categories/new"]:has-text("+ Add Category")');
     if ((await btn.count()) > 0) {
-      const info = await btn.first().evaluate(el => ({
-        bg: getComputedStyle(el).backgroundColor,
-        color: getComputedStyle(el).color,
-      }));
+      const info = await computedColors(btn.first());
       expect(info.color, '+ Add Category text').toBe(WHITE);
-      expect(info.bg).toBe('rgb(147, 51, 234)'); // purple-600
+      expect(info.backgroundColor).toBe('rgb(147, 51, 234)'); // purple-600
     }
 
     // Media page
@@ -129,12 +124,9 @@ test.describe('Color contrast (light mode)', () => {
     await page.waitForTimeout(800);
     btn = page.locator('a[href="/media/new"]:has-text("+ Add Media")');
     if ((await btn.count()) > 0) {
-      const info = await btn.first().evaluate(el => ({
-        bg: getComputedStyle(el).backgroundColor,
-        color: getComputedStyle(el).color,
-      }));
+      const info = await computedColors(btn.first());
       expect(info.color, '+ Add Media text').toBe(WHITE);
-      expect(info.bg).toBe('rgb(37, 99, 235)'); // blue-600
+      expect(info.backgroundColor).toBe('rgb(37, 99, 235)'); // blue-600
     }
 
     // Dashboard (Quick Actions) — test all entity colors
@@ -147,12 +139,9 @@ test.describe('Color contrast (light mode)', () => {
     ];
     for (const [label, expectedBg] of dashChecks) {
       btn = page.locator(`a:has-text("${label}")`).first();
-      const info = await btn.evaluate(el => ({
-        bg: getComputedStyle(el).backgroundColor,
-        color: getComputedStyle(el).color,
-      }));
+      const info = await computedColors(btn);
       expect(info.color, `${label} text`).toBe(WHITE);
-      expect(info.bg, `${label} bg`).toBe(expectedBg);
+      expect(info.backgroundColor, `${label} bg`).toBe(expectedBg);
     }
   });
 
@@ -166,15 +155,11 @@ test.describe('Color contrast (light mode)', () => {
     const badges = await page.locator('tbody tr span').filter({ hasText: /^(Tenant|User|Product|Media|Category)$/ }).all();
     expect(badges.length).toBeGreaterThan(0);
     for (const badge of badges) {
-      const info = await badge.evaluate(el => ({
-        text: el.textContent,
-        bg: getComputedStyle(el).backgroundColor,
-        color: getComputedStyle(el).color,
-      }));
+      const info = await computedColors(badge);
       // Light mode entity color backgrounds are saturated (orange, cyan,
       // emerald, blue, purple) → white text. Skip gray-100 fallback case.
-      if (!info.bg.startsWith('rgb(243, 244, 246)') && !info.bg.startsWith('rgb(243')) {
-        expect(info.color, `${info.text} row badge text`).toBe(WHITE);
+      if (!info.backgroundColor.startsWith('rgb(243, 244, 246)') && !info.backgroundColor.startsWith('rgb(243')) {
+        expect(info.color, `${await badge.textContent()} row badge text`).toBe(WHITE);
       }
     }
   });
@@ -192,12 +177,8 @@ test.describe('Color contrast (light mode)', () => {
     const badges = await page.locator('table tbody tr span').filter({ hasText: /^(Tenant|User|Product|Media|Category)$/ }).all();
     expect(badges.length).toBeGreaterThan(0);
     for (const badge of badges) {
-      const info = await badge.evaluate(el => ({
-        text: el.textContent,
-        bg: getComputedStyle(el).backgroundColor,
-        color: getComputedStyle(el).color,
-      }));
-      expect(info.color, `${info.text} recent-activity badge text`).toBe(WHITE);
+      const info = await computedColors(badge);
+      expect(info.color, `${await badge.textContent()} recent-activity badge text`).toBe(WHITE);
     }
 
     // Action badges in the same table
@@ -209,11 +190,8 @@ test.describe('Color contrast (light mode)', () => {
     for (const [re, expectedBg, expectedColor] of checks) {
       const badge = page.locator('table tbody tr span').filter({ hasText: re }).first();
       if ((await badge.count()) > 0) {
-        const info = await badge.evaluate(el => ({
-          bg: getComputedStyle(el).backgroundColor,
-          color: getComputedStyle(el).color,
-        }));
-        expect(info.bg, `Dashboard ${re.source} bg`).toBe(expectedBg);
+        const info = await computedColors(badge);
+        expect(info.backgroundColor, `Dashboard ${re.source} bg`).toBe(expectedBg);
         expect(info.color, `Dashboard ${re.source} text`).toBe(expectedColor);
       }
     }
@@ -236,11 +214,8 @@ test.describe('Color contrast (light mode)', () => {
     for (const [textRe, expectedBg, expectedColor] of expected) {
       const badge = page.locator('tbody tr span').filter({ hasText: textRe }).first();
       if ((await badge.count()) > 0) {
-        const info = await badge.evaluate(el => ({
-          bg: getComputedStyle(el).backgroundColor,
-          color: getComputedStyle(el).color,
-        }));
-        expect(info.bg, `${textRe.source} bg`).toBe(expectedBg);
+        const info = await computedColors(badge);
+        expect(info.backgroundColor, `${textRe.source} bg`).toBe(expectedBg);
         expect(info.color, `${textRe.source} text`).toBe(expectedColor);
       }
     }
@@ -255,7 +230,7 @@ test.describe('Color contrast (light mode)', () => {
     // Categories badge on the /media page is inactive
     const badge = page.locator('a[href="/categories"] span').last();
     await expect(badge).toBeVisible();
-    const color = await badge.evaluate(el => getComputedStyle(el).color);
+    const color = await computedColor(badge);
     // gray-500 light = rgb(107, 114, 128)
     expect(color).toBe('rgb(107, 114, 128)');
   });
@@ -272,7 +247,7 @@ test.describe('Color contrast (dark mode)', () => {
     await page.locator('[data-testid="theme-dark"]').click();
     await page.waitForTimeout(300);
 
-    const lightInactive = await page.locator('[data-testid="theme-light"]').evaluate(el => getComputedStyle(el).color);
+    const lightInactive = await computedColor(page.locator('[data-testid="theme-light"]'));
     expect(lightInactive).toBe('rgb(209, 213, 219)');
   });
 
@@ -284,11 +259,8 @@ test.describe('Color contrast (dark mode)', () => {
 
     const badge = page.locator('a[href="/media"] span').last();
     await expect(badge).toBeVisible();
-    const info = await badge.evaluate(el => ({
-      bg: getComputedStyle(el).backgroundColor,
-      color: getComputedStyle(el).color,
-    }));
-    expect(info.bg).toBe(BLUE_700);
+    const info = await computedColors(badge);
+    expect(info.backgroundColor).toBe(BLUE_700);
     expect(info.color).toBe(WHITE);
   });
 
@@ -300,7 +272,7 @@ test.describe('Color contrast (dark mode)', () => {
     await page.waitForTimeout(800);
     const btn = page.locator('a[href="/categories/new"]:has-text("+ Add Category")').first();
     if ((await btn.count()) > 0) {
-      const color = await btn.evaluate(el => getComputedStyle(el).color);
+      const color = await computedColor(btn);
       expect(color).toBe(WHITE);
     }
   });
@@ -320,7 +292,7 @@ test.describe('Color contrast (dark mode)', () => {
     for (const [re, expectedColor] of checks) {
       const badge = page.locator('tbody tr span').filter({ hasText: re }).first();
       if ((await badge.count()) > 0) {
-        const color = await badge.evaluate(el => getComputedStyle(el).color);
+        const color = await computedColor(badge);
         expect(color, re.source).toBe(expectedColor);
       }
     }
@@ -337,7 +309,7 @@ test.describe('Color contrast (dark mode)', () => {
 
     const activeChip = page.locator('div.flex.flex-wrap.gap-1\\.5 button.bg-blue-600').first();
     await expect(activeChip).toBeVisible();
-    const color = await activeChip.evaluate(el => getComputedStyle(el).color);
+    const color = await computedColor(activeChip);
     expect(color).toBe(WHITE);
   });
 });

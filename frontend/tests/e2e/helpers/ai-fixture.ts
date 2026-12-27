@@ -90,7 +90,7 @@ export const test = base.extend({
     const expectedPath = findAttachment(testInfo.attachments, '-expected.png');
     const diffPath = findAttachment(testInfo.attachments, '-diff.png');
 
-    let diffBbox: ReturnType<typeof bboxFromDiffPng> = null;
+    let diffBbox: ReturnType<typeof bboxFromDiffPng>;
     let a11ySubtree: AIPayload['a11ySubtree'] = null;
     let a11yFullNodeCount = 0;
     let a11ySubtreeNodeCount = 0;

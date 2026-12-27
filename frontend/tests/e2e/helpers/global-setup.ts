@@ -91,7 +91,7 @@ export async function startPBContainer(): Promise<PocketBase> {
   // Fail fast when PB dies during boot instead of polling a dead port
   // for the full deadline.
   const assertContainerRunning = async (): Promise<void> => {
-    let state = '';
+    let state: string;
     try {
       const { stdout: out } = await execAsync(
         `${CONTAINER_CLI} inspect --format '{{.State.Running}} {{.State.ExitCode}}' ${containerId}`,
@@ -115,9 +115,8 @@ export async function startPBContainer(): Promise<PocketBase> {
   // production migrations. Mirrors backend setup.ts (T-09).
   const deadline = Date.now() + 300_000;
   let lastError: unknown = null;
-  let testPb: PocketBase | null = null;
   while (Date.now() < deadline) {
-    testPb = new PocketBase(PB_URL);
+    const testPb = new PocketBase(PB_URL);
     try {
       await assertContainerRunning();
       await testPb.health.check();

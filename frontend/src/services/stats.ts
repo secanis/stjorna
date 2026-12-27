@@ -88,7 +88,7 @@ export async function fetchMyStats(): Promise<StatsSnapshot> {
         return r as StatsSnapshot;
     } catch (e: unknown) {
         const detail = errorMessage(e, 'unknown error');
-        throw new Error(`stats (me): ${detail}`);
+        throw new Error(`stats (me): ${detail}`, { cause: e });
     }
 }
 
@@ -98,7 +98,7 @@ export async function fetchTenantStats(tenantId: string): Promise<StatsSnapshot>
         return r as StatsSnapshot;
     } catch (e: unknown) {
         const detail = errorMessage(e, 'unknown error');
-        throw new Error(`stats (${tenantId}): ${detail}`);
+        throw new Error(`stats (${tenantId}): ${detail}`, { cause: e });
     }
 }
 

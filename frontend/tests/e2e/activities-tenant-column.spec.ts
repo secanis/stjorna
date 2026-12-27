@@ -1,4 +1,5 @@
 import { test, expect, getContext } from './helpers/test-context';
+import { computedColor } from './helpers/color';
 
 /**
  * Covers the admin-only Tenant column on the /activities page.
@@ -127,7 +128,7 @@ test.describe('Activities tenant column (admin only)', () => {
     ).toBeGreaterThan(0);
 
     const link = page.locator('tbody tr td a[href^="/tenants/"]').first();
-    const color = await link.evaluate(el => getComputedStyle(el).color);
+    const color = await computedColor(link);
     expect(color).toBe('rgb(96, 165, 250)'); // blue-400 = #60a5fa
   });
 });

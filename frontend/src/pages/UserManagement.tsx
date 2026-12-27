@@ -90,7 +90,7 @@ function aggregateUserTenants(rows: RawUserTenant[]): AggregatedUser[] {
 // `user` expand above comes back empty. Fill name/email from the tenant
 // members route (admins of this tenant only; others keep the bare rows).
 async function withMemberDetails(rows: RawUserTenant[], tenantId: string): Promise<RawUserTenant[]> {
-  let members: SearchResult[] = [];
+  let members: SearchResult[];
   try {
     const r = await pb.send(`/api/stjorna/tenants/${encodeURIComponent(tenantId)}/members`, { method: 'GET' });
     members = r?.members || [];

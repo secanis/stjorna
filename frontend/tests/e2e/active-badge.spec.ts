@@ -1,4 +1,5 @@
 import { test, expect, getContext } from './helpers/test-context';
+import { computedColors, computedColor } from './helpers/color';
 
 test.describe('ActiveBadge (yes/no icon component)', () => {
   test('list cell renders Check icon when active (light)', async ({ page }) => {
@@ -14,14 +15,10 @@ test.describe('ActiveBadge (yes/no icon component)', () => {
     // svg icon present (lucide Check / X)
     await expect(activeBtn.locator('svg').first()).toBeVisible();
     // bg should be green-600 in light mode for active
-    const info = await activeBtn.evaluate(el => ({
-      bg: getComputedStyle(el).backgroundColor,
-      color: getComputedStyle(el).color,
-      text: el.textContent,
-    }));
-    expect(info.bg).toBe('rgb(22, 163, 74)'); // green-600
+    const info = await computedColors(activeBtn);
+    expect(info.backgroundColor).toBe('rgb(22, 163, 74)'); // green-600
     expect(info.color).toBe('rgb(255, 255, 255)'); // white
-    expect(info.text?.trim()).toBe('Yes');
+    expect((await activeBtn.textContent())?.trim()).toBe('Yes');
   });
 
   test('list cell renders X icon when inactive (light)', async ({ page }) => {
@@ -83,11 +80,8 @@ test.describe('ActiveBadge (yes/no icon component)', () => {
     const btn = page.locator('button[aria-label="Active: Yes"]').first();
     await expect(btn).toBeVisible();
     await expect(btn.locator('svg').first()).toBeVisible();
-    const info = await btn.evaluate(el => ({
-      bg: getComputedStyle(el).backgroundColor,
-      color: getComputedStyle(el).color,
-    }));
-    expect(info.bg).toBe('rgb(22, 163, 74)');     // green-600
+    const info = await computedColors(btn);
+    expect(info.backgroundColor).toBe('rgb(22, 163, 74)'); // green-600
     expect(info.color).toBe('rgb(255, 255, 255)'); // white
   });
 });
@@ -99,7 +93,7 @@ test.describe('ApiDocs wrapper theme', () => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(ctx.frontendUrl + '/api-docs');
     await page.waitForTimeout(1500);
-    const bg = await page.locator('[data-testid="swagger-ui"]').evaluate(el => getComputedStyle(el).backgroundColor);
+    const bg = await computedColor(page.locator('[data-testid="swagger-ui"]'), 'backgroundColor');
     expect(bg).toBe('rgb(255, 255, 255)');
   });
 
@@ -109,7 +103,7 @@ test.describe('ApiDocs wrapper theme', () => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto(ctx.frontendUrl + '/api-docs');
     await page.waitForTimeout(1500);
-    const bg = await page.locator('[data-testid="swagger-ui"]').evaluate(el => getComputedStyle(el).backgroundColor);
+    const bg = await computedColor(page.locator('[data-testid="swagger-ui"]'), 'backgroundColor');
     // gray-900 = rgb(17, 24, 39)
     expect(bg).toBe('rgb(17, 24, 39)');
   });
