@@ -1,4 +1,5 @@
 import { test, expect, getContext } from './helpers/test-context';
+import { computedColor } from './helpers/color';
 
 test.describe('Primary button styling (regression for class-template-literal bug)', () => {
   let ctx: ReturnType<typeof getContext>;
@@ -25,7 +26,7 @@ test.describe('Primary button styling (regression for class-template-literal bug
       await expect(btn, `${path} → "${buttonText}"`).toHaveClass(/\bbg-blue-600\b/);
       await expect(btn, `${path} → "${buttonText}"`).toHaveClass(/\bhover:bg-blue-700\b/);
       // Computed bg should be rgb(37, 99, 235) (Tailwind blue-600).
-      const bg = await btn.evaluate((el) => window.getComputedStyle(el).backgroundColor);
+      const bg = await computedColor(btn, 'backgroundColor');
       expect(bg, `${path} → "${buttonText}" computed background`).toBe('rgb(37, 99, 235)');
     };
 
@@ -40,7 +41,7 @@ test.describe('Primary button styling (regression for class-template-literal bug
     await page.waitForTimeout(300);
     const btn = page.locator('button[type="submit"]').first();
     await expect(btn).toHaveClass(/\bbg-blue-600\b/);
-    const bg = await btn.evaluate((el) => window.getComputedStyle(el).backgroundColor);
+    const bg = await computedColor(btn, 'backgroundColor');
     expect(bg).toBe('rgb(37, 99, 235)');
   });
 });

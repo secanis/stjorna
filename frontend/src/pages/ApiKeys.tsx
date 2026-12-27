@@ -45,7 +45,7 @@ async function listKeys(): Promise<ApiKeyRow[]> {
         const detail = e instanceof ClientResponseError
             ? e.response?.message || e.message || 'unknown error'
             : errorMessage(e, 'unknown error');
-        throw new Error(`${status || ''} ${url}: ${detail}`);
+        throw new Error(`${status || ''} ${url}: ${detail}`, { cause: e });
     }
 }
 

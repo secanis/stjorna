@@ -1,4 +1,5 @@
 import { test, expect, getContext } from './helpers/test-context';
+import { computedColors } from './helpers/color';
 
 /**
  * Tenant create flow on /tenants/new.
@@ -21,11 +22,8 @@ test.describe('Tenant create flow', () => {
 
     // Same styling as the rest of the "+ Add" buttons across the app:
     // tenant = orange-600 (ENTITY_TYPE_BUTTON_CLASSES in styles/colors).
-    const info = await btn.evaluate(el => ({
-      bg: getComputedStyle(el).backgroundColor,
-      color: getComputedStyle(el).color,
-    }));
-    expect(info.bg).toBe('rgb(234, 88, 12)');   // orange-600
+    const info = await computedColors(btn);
+    expect(info.backgroundColor).toBe('rgb(234, 88, 12)'); // orange-600
     expect(info.color).toBe('rgb(255, 255, 255)'); // white text on orange
   });
 

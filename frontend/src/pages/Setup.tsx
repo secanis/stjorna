@@ -188,7 +188,7 @@ export default function Setup() {
         testRecord = await setupPb.collection('media').create(formData);
         testRecordId = String(testRecord!.id);
       } catch (e: unknown) {
-        throw new Error(i18nStore.t('setup.s3UploadFailed', { msg: categorizeS3Error(e) }));
+        throw new Error(i18nStore.t('setup.s3UploadFailed', { msg: categorizeS3Error(e) }), { cause: e });
       }
 
       // T-08: media.file is protected, so file requests need a short-lived
@@ -197,14 +197,14 @@ export default function Setup() {
       try {
         fileToken = await setupPb.files.getToken();
       } catch (e: unknown) {
-        throw new Error(i18nStore.t('setup.s3FileTokenFailed', { msg: errorMessage(e, String(e)) }));
+        throw new Error(i18nStore.t('setup.s3FileTokenFailed', { msg: errorMessage(e, String(e)) }), { cause: e });
       }
       const fileUrl = setupPb.files.getURL(testRecord!, String(testRecord!.file), { token: fileToken });
       let fileRes: Response;
       try {
         fileRes = await fetch(fileUrl);
       } catch (e: unknown) {
-        throw new Error(i18nStore.t('setup.s3FileUrlUnreachable', { msg: errorMessage(e, String(e)) }));
+        throw new Error(i18nStore.t('setup.s3FileUrlUnreachable', { msg: errorMessage(e, String(e)) }), { cause: e });
       }
       if (!fileRes.ok) {
         throw new Error(i18nStore.t('setup.s3FileNotAccessible', { status: fileRes.status }));

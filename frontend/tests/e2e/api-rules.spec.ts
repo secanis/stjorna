@@ -21,7 +21,7 @@ test.describe('API Rules Verification', () => {
       expect(tenant.id).toBeTruthy();
       expect(tenant.name).toBeTruthy();
     } catch (e: unknown) {
-      throw new Error(`Failed to view tenant: ${errorMessage(e)}`);
+      throw new Error(`Failed to view tenant: ${errorMessage(e)}`, { cause: e });
     }
   });
 
@@ -37,7 +37,7 @@ test.describe('API Rules Verification', () => {
       const roles = await pb.collection('roles').getList(1, 10);
       expect(roles.items.length).toBeGreaterThan(0);
     } catch (e: unknown) {
-      throw new Error(`Failed to list roles: ${errorMessage(e)}`);
+      throw new Error(`Failed to list roles: ${errorMessage(e)}`, { cause: e });
     }
   });
 
@@ -66,7 +66,7 @@ test.describe('API Rules Verification', () => {
       expect(ut.expand?.tenant?.name).toBeTruthy();
       expect(ut.expand?.role?.name).toBeTruthy();
     } catch (e: unknown) {
-      throw new Error(`Failed to expand user_tenants: ${errorMessage(e)}`);
+      throw new Error(`Failed to expand user_tenants: ${errorMessage(e)}`, { cause: e });
     }
   });
 
@@ -83,7 +83,7 @@ test.describe('API Rules Verification', () => {
       const result = await pb.collection('categories').getList(1, 10, { filter });
       expect(result.totalItems).toBeDefined();
     } catch (e: unknown) {
-      throw new Error(`Failed to list categories: ${errorMessage(e)}`);
+      throw new Error(`Failed to list categories: ${errorMessage(e)}`, { cause: e });
     }
   });
 });
