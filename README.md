@@ -1,5 +1,8 @@
 # STJÓRNA
 
+> **⚠️ STJÓRNA v2 is end-of-life and no longer maintained.**
+> Please migrate to the new STJÓRNA stack: **[https://stjorna.secanis.ch](https://stjorna.secanis.ch)**
+
 STJÓRNA was created to have an easy product management with the possibility to access the categories and products over an simple just readable REST API.
 
 ![stjorna logo](https://stjorna.secanis.ch/docs/images/stjorna_middle_compressor.png 'STJÓRNA Logo')

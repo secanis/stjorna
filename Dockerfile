@@ -1,4 +1,4 @@
-FROM node:alpine
+FROM node:16-alpine
 
 ARG VERSION
 
@@ -22,4 +22,4 @@ HEALTHCHECK --interval=15s --timeout=15s --start-period=5s --retries=3 CMD node 
 EXPOSE 3000
 VOLUME [ "/app/data" ]
 
-CMD ["node", "server.js"]
+CMD ["node", "server.cjs"]

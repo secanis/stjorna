@@ -59,6 +59,7 @@ setTimeout(() => {
 
 // start application
 module.exports = app.listen(process.env.STJORNA_SERVER_PORT);
+logger.logger.warn('STJÓRNA v2 is end-of-life and no longer maintained. Migrate to the new STJÓRNA stack: https://stjorna.secanis.ch');
 logger.logger.info(`app   :  ${appInfo.name}:${appInfo.version}`);
 logger.logger.info(`port  :  ${process.env.STJORNA_SERVER_PORT}`);
 // print configuration
