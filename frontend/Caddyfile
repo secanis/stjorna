@@ -1,0 +1,111 @@
+# Caddy config for the STJÓRNA frontend container.
+#
+# Serves the SolidJS SPA, streams `/config.js` from the runtime directory
+# written by docker/40-stjorna-config.sh, and reverse-proxies PocketBase
+# routes (`/api/*`, `/api/realtime`, `/_/*`) on the same origin.
+{
+	# No admin API / autosave and no automatic HTTPS: this is an in-cluster
+	# HTTP server behind the ingress; the ingress terminates TLS.
+	admin off
+	persist_config off
+	auto_https off
+
+	# Preserve the client IP chain from an upstream proxy (ingress/Traefik),
+	# matching nginx `proxy_add_x_forwarded_for`. The frontend is only exposed
+	# through the cluster/ingress; do not publish it directly to untrusted
+	# networks if this matters.
+	servers {
+		trusted_proxies static 0.0.0.0/0 ::/0
+	}
+}
+
+http://:8080 {
+	root * /usr/share/caddy/html
+
+	# Security headers (T-12). CSP is same-origin only — the SPA, its assets
+	# and the PocketBase API are all served through this proxy; swagger-ui
+	# needs inline styles and eval, hence the allowances.
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
+		-Server
+	}
+
+	# Never cache the SPA entrypoint or the runtime config.
+	@nocache path /index.html /config.js
+	header @nocache Cache-Control "no-cache"
+
+	# Compress static responses (and SPA fallback) but never proxied API/SSE
+	# responses: buffering/compressing a text/event-stream breaks realtime.
+	@static {
+		not path /api/* /_*
+	}
+	encode @static zstd gzip
+
+	# PocketBase realtime (SSE) — long-lived, unbuffered responses. Buffer
+	# disabled and no compression so events are flushed as they arrive.
+	handle /api/realtime* {
+		reverse_proxy http://pocketbase:8090 {
+			flush_interval -1
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	# PocketBase REST API. Caddy streams request bodies to the upstream
+	# (no temp-file buffering); there is no default 1 MB body cap like nginx,
+	# so 500 MB backup imports / media uploads reach PocketBase.
+	handle /api/* {
+		reverse_proxy http://pocketbase:8090 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	# PocketBase superuser UI + hardcoded OAuth2 redirect success/failure pages.
+	handle /_* {
+		reverse_proxy http://pocketbase:8090 {
+			header_up X-Real-IP {client_ip}
+		}
+	}
+
+	# Immutable hashed build assets.
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Runtime config generated at container start from PB_URL
+	# (/usr/local/bin/40-stjorna-config.sh). Falls back to the build-time
+	# default shipped in the html dir when the runtime file is missing.
+	@runtime_config {
+		file {
+			root /tmp/stjorna
+			try_files /config.js
+		}
+	}
+	handle /config.js {
+		handle @runtime_config {
+			root * /tmp/stjorna
+			file_server
+		}
+		handle {
+			root * /usr/share/caddy/html
+			file_server
+		}
+	}
+
+	# Static files plus SPA fallback: any unknown path serves index.html
+	# (uncached) so client-side routes work on reload.
+	@not_file {
+		not file
+	}
+	handle {
+		handle @not_file {
+			rewrite * /index.html
+			header Cache-Control "no-cache"
+		}
+		file_server
+	}
+}

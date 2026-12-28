@@ -61,7 +61,7 @@ services:
             context: ./frontend
             dockerfile: Dockerfile
         ports:
-            # nginx-unprivileged listens on 8080 inside the container.
+            # The Caddy frontend listens on 8080 inside the container.
             - '3000:8080'
         depends_on:
             - pocketbase

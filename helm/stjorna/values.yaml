@@ -197,7 +197,7 @@ pocketbase:
     seccompProfile:
       type: RuntimeDefault
 
-# -- SolidJS frontend served by nginx.
+# -- SolidJS frontend served by Caddy (non-root).
 frontend:
   replicaCount: 2
   image:
@@ -210,9 +210,8 @@ frontend:
     # -- Kubernetes service type for the frontend.
     type: ClusterIP
     # -- Port exposed by the frontend service.
-    # --   Default 8080: the nginx-unprivileged image listens on 8080
-    # --   (designed to run as non-root). Use 80 only if you switch to
-    # --   the standard nginx image and grant NET_BIND_SERVICE.
+    # --   Default 8080: the Caddy image listens on 8080 (runs as non-root).
+    # --   Use 80 only if your image runs privileged / holds NET_BIND_SERVICE.
     port: 8080
   resources:
     requests:
@@ -223,14 +222,13 @@ frontend:
       memory: 128Mi
   podSecurityContext:
     runAsNonRoot: true
-    runAsUser: 101   # `nginx` user in nginxinc/nginx-unprivileged
-    runAsGroup: 101
+    runAsUser: 65532   # nonroot user in the Caddy frontend image
+    runAsGroup: 65532
     seccompProfile:
       type: RuntimeDefault
   # -- Container-level securityContext. The root filesystem is read-only;
-  # nginx writes its pid/temp files to /tmp and /var/cache/nginx (both
-  # emptyDirs), and the runtime config (config.js) goes to the `runtime`
-  # emptyDir mounted at /usr/share/nginx/html/runtime.
+  # the runtime config (config.js) goes to the /tmp emptyDir at
+  # /tmp/stjorna (written by the entrypoint before Caddy starts).
   containerSecurityContext:
     allowPrivilegeEscalation: false
     readOnlyRootFilesystem: true

@@ -1,6 +1,6 @@
 # secanis/stjorna-frontend
 
-Frontend image for [STJÓRNA](https://github.com/secanis/stjorna) — SolidJS SPA built with Vite, served by `nginx-unprivileged`.
+Frontend image for [STJÓRNA](https://github.com/secanis/stjorna) — SolidJS SPA built with Vite, served by `Caddy`.
 
 This image ships the compiled static assets only; it needs the [`secanis/stjorna-pocketbase`](https://hub.docker.com/r/secanis/stjorna-pocketbase) backend reachable at `/api/` to function. For a turnkey deployment use the [Helm chart](https://secanis.github.io/stjorna/).
 
@@ -31,8 +31,8 @@ Open <http://localhost:8080>. The frontend discovers the backend via the `localS
 | | |
 |---|---|
 | Base build | `node:24-alpine` |
-| Base runtime | `nginxinc/nginx-unprivileged:1.31-alpine` (base packages upgraded at build time) |
-| User | `nginx` (uid 101) |
+| Base runtime | `caddy:2.11-alpine` (base packages upgraded at build time) |
+| User | `65532` (non-root) |
 | Port | `8080` (HTTP) |
 | Built with | `STJORNA_VERSION` + `STJORNA_COMMIT` args, stamped into `/version.json` |
 | Proxies | `/api/` → configured backend (see below) |
@@ -55,8 +55,8 @@ To set it permanently for all users on a self-hosted install, point a reverse pr
 
 ## What's inside
 
-- Compiled SolidJS app (`/usr/share/nginx/html/`)
-- `nginx.conf` (in `/etc/nginx/conf.d/default.conf`) — SPA routing + gzip
+- Compiled SolidJS app (`/usr/share/caddy/html/`)
+- `Caddyfile` (in `/etc/caddy/Caddyfile`) — SPA routing + compression + API proxy
 - `/version.json` — release tag + commit SHA, populated by `scripts/generate-version.mjs`
 
 ## Links

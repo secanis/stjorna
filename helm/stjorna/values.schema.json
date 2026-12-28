@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
   "title": "STJÓRNA Helm chart values",
-  "description": "Values for the STJÓRNA chart (PocketBase backend + SolidJS frontend on nginx).",
+  "description": "Values for the STJÓRNA chart (PocketBase backend + SolidJS frontend on Caddy).",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -309,7 +309,7 @@
     },
     "frontend": {
       "type": "object",
-      "description": "SolidJS frontend served by nginx (unprivileged image).",
+      "description": "SolidJS frontend served by Caddy (non-root image).",
       "additionalProperties": false,
       "properties": {
         "replicaCount": {
@@ -350,7 +350,7 @@
             },
             "port": {
               "type": "integer",
-              "description": "Port exposed by the frontend service. 8080 matches nginx-unprivileged; use 80 only with an image holding NET_BIND_SERVICE.",
+              "description": "Port exposed by the frontend service. 8080 matches the Caddy frontend image (non-root); use 80 only with an image holding NET_BIND_SERVICE.",
               "minimum": 1,
               "maximum": 65535
             }

@@ -361,20 +361,20 @@ Two conveniences come with it:
 | `pocketbase.service.port` | `8090` | Service port only. The container always listens on 8090 (port name `http`), so changing this no longer breaks the probes. |
 | `pocketbase.telemetry.enabled` | `true` | Send anonymous instance telemetry to RÝNI. `false` sets `STJORNA_TELEMETRY=0`. |
 | `pocketbase.deployment` | `helm` | Value reported as the deployment kind in the telemetry ping. |
-| `frontend.podSecurityContext` | uid/gid 101, `runAsNonRoot`, seccomp `RuntimeDefault` | Pod-level security context for nginx-unprivileged. |
-| `frontend.containerSecurityContext` | same hardening as PocketBase | Writable emptyDirs: `/tmp` (nginx pid + temp files, runtime `config.js` in `/tmp/stjorna`), `/var/cache/nginx`. |
+| `frontend.podSecurityContext` | uid/gid 65532, `runAsNonRoot`, seccomp `RuntimeDefault` | Pod-level security context for the Caddy frontend image. |
+| `frontend.containerSecurityContext` | same hardening as PocketBase | Writable emptyDir: `/tmp` (runtime `config.js` in `/tmp/stjorna`). |
 | `networkPolicy.enabled` | `true` | Creates NetworkPolicies: PocketBase accepts traffic on 8090 only from the frontend pods (and the `helm test` pod); the frontend accepts traffic on its port from anywhere. Egress is unrestricted. Needs a CNI that enforces NetworkPolicies (Calico, Cilium, ...); otherwise inert. |
 | `networkPolicy.pocketbase.extraFrom` | `[]` | Extra NetworkPolicy `from` peers allowed to reach PocketBase (e.g. a monitoring namespace). |
 
 Both pods set `automountServiceAccountToken: false` (neither talks to the
 Kubernetes API). The frontend Deployment carries a `checksum/config`
-annotation, so changing the nginx ConfigMap rolls its pods on `helm upgrade`.
+annotation, so changing the Caddy ConfigMap rolls its pods on `helm upgrade`.
 
 ### PocketBase URL (`PB_URL` / `VITE_PB_URL`)
 
-In-cluster, the frontend proxies `/api/*` to the PocketBase service via nginx, so the default image works without any override (same-origin).
+In-cluster, the frontend proxies `/api/*` to the PocketBase service via Caddy, so the default image works without any override (same-origin).
 
-To point the frontend at a different PB (e.g. a public PB for storefront mode), set `PB_URL` on the frontend container. At start, `/docker-entrypoint.d/40-stjorna-config.sh` writes `/tmp/stjorna/config.js` (`window.__STJORNA_CONFIG__ = { pbUrl }`), which nginx serves as `/config.js` with `Cache-Control: no-cache`. The chart does not expose `PB_URL` as a value yet; add it via an env patch on the frontend Deployment. Note that the default CSP (`connect-src 'self'`) blocks a cross-origin PB, so the CSP in `frontend-configmap.yaml` must be widened as well.
+To point the frontend at a different PB (e.g. a public PB for storefront mode), set `PB_URL` on the frontend container. At start, `/usr/local/bin/40-stjorna-config.sh` writes `/tmp/stjorna/config.js` (`window.__STJORNA_CONFIG__ = { pbUrl }`), which Caddy serves as `/config.js` with `Cache-Control: no-cache`. The chart does not expose `PB_URL` as a value yet; add it via an env patch on the frontend Deployment. Note that the default CSP (`connect-src 'self'`) blocks a cross-origin PB, so the CSP in `frontend-configmap.yaml` must be widened as well.
 
 Precedence in the frontend: runtime `PB_URL` → build-time `VITE_PB_URL` → same origin.
 
@@ -413,8 +413,8 @@ Internet
    │
    ▼
 ┌──────────────────────┐
-│  frontend (2× Pods)  │  nginx + Vite build
-│  nginx:8080          │  /api/* → stjorna-pocketbase:8090
+│  frontend (2× Pods)  │  Caddy + Vite build
+│  caddy:8080          │  /api/* → stjorna-pocketbase:8090
 └──────────────────────┘
    │
    ▼

@@ -33,11 +33,10 @@ RUN npm ci
 COPY . .
 RUN STJORNA_VERSION=${STJORNA_VERSION} STJORNA_COMMIT=${STJORNA_COMMIT} npm run build
 
-# Stage 2: Serve with nginx-unprivileged (designed to run as non-root on port 8080)
-# 1.27 is EOL; 1.31 is the current mainline branch (Alpine 3.24 base). Built
-# for the target platform so amd64 and arm64 each get a native base image; the
-# arch-independent dist/ is copied straight in from the builder.
-FROM --platform=$TARGETPLATFORM docker.io/nginxinc/nginx-unprivileged:1.31-alpine
+# Stage 2: Serve with Caddy (single Go binary on Alpine; non-root, port 8080).
+# Built for the target platform so amd64 and arm64 each get a native base
+# image; the arch-independent dist/ is copied straight in from the builder.
+FROM --platform=$TARGETPLATFORM docker.io/library/caddy:2.11-alpine
 
 # The published image lags the Alpine package index, so an image that is only a
 # few weeks old still ships known-vulnerable packages (e.g. brotli, curl,
@@ -45,13 +44,18 @@ FROM --platform=$TARGETPLATFORM docker.io/nginxinc/nginx-unprivileged:1.31-alpin
 # the current security patches. Root is required for apk; drop back afterwards.
 USER root
 RUN apk upgrade --no-cache
-USER nginx
+USER 65532:65532
 
-COPY --from=builder /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=builder /app/dist /usr/share/caddy/html
+COPY Caddyfile /etc/caddy/Caddyfile
 # Writes /tmp/stjorna/config.js (served as /config.js) from PB_URL at start.
-COPY --chmod=755 docker/40-stjorna-config.sh /docker-entrypoint.d/40-stjorna-config.sh
+COPY --chmod=755 docker/40-stjorna-config.sh /usr/local/bin/40-stjorna-config.sh
+COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+# Keep Caddy's state under writable /tmp (no cert storage is used anyway) so
+# the container runs cleanly with a read-only root filesystem.
+ENV XDG_DATA_HOME=/tmp/caddy-data XDG_CONFIG_HOME=/tmp/caddy-config
 
 EXPOSE 8080
 
-CMD ["nginx", "-g", "daemon off;"]
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
