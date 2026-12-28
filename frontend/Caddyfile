@@ -11,11 +11,12 @@
 	auto_https off
 
 	# Preserve the client IP chain from an upstream proxy (ingress/Traefik),
-	# matching nginx `proxy_add_x_forwarded_for`. The frontend is only exposed
-	# through the cluster/ingress; do not publish it directly to untrusted
-	# networks if this matters.
+	# matching nginx `proxy_add_x_forwarded_for`. Only private/loopback peers
+	# are trusted, so a directly exposed frontend cannot spoof X-Real-IP /
+	# X-Forwarded-For (used by PB rate limits and superuser IP allow-lists).
+	# Widen this if your ingress peers use public source addresses.
 	servers {
-		trusted_proxies static 0.0.0.0/0 ::/0
+		trusted_proxies static 127.0.0.0/8 ::1/128 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 fc00::/7 fe80::/10
 	}
 }
 
