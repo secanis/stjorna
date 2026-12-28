@@ -192,7 +192,10 @@ migrate((app) => {
 
   // ---- 5. instance_settings duplicates of PB settings ----------------------
   try {
-    const rows = app.findRecordsByFilter("instance_settings", "", "", 1, 0);
+    // instance_settings is meant to be a singleton, but telemetry's boot cron
+    // may have created a blank row before setup. Pick a row that actually has
+    // an instance_name (ordered for determinism) instead of an arbitrary first.
+    const rows = app.findRecordsByFilter("instance_settings", "instance_name != ''", "created,id", 1, 0);
     const name = rows.length ? String(rows[0].get("instance_name") || "").trim() : "";
     const settings = app.settings();
     if (name && (!settings.meta.appName || settings.meta.appName === "Acme")) {

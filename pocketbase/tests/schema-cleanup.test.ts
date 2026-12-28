@@ -44,7 +44,9 @@ const containerLogs = (): string => {
 
 const startContainer = async (withoutMigration: boolean) => {
   try { sh(`${CLI} rm -f ${CONTAINER_NAME}`); } catch {}
-  const env = `-e PB_SUPERUSER_EMAIL=${ADMIN_EMAIL} -e PB_SUPERUSER_PASSWORD=${ADMIN_PASSWORD}`;
+  // Telemetry off: its every-minute boot cron can fire mid-test (at a minute
+  // boundary) and create an extra blank instance_settings row.
+  const env = `-e PB_SUPERUSER_EMAIL=${ADMIN_EMAIL} -e PB_SUPERUSER_PASSWORD=${ADMIN_PASSWORD} -e STJORNA_TELEMETRY=0`;
   const base = `${CLI} run -d --name ${CONTAINER_NAME} -p 127.0.0.1:${HOST_PORT}:8090 -v ${VOLUME}:/app/pb_data ${env}`;
   sh(
     withoutMigration
