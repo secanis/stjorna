@@ -368,7 +368,7 @@ assert_json_field   "http://localhost:$PB_PORT/api/openapi.json" '["openapi"]' "
 # The openapi.pb.js hook should have loaded and registered the spec
 assert_json_field   "http://localhost:$PB_PORT/api/openapi.json" '["tags"][0]["name"]' "Public" "PB tag[0]"
 
-# Smoke tests: Frontend (nginx)
+# Smoke tests: Frontend (Caddy)
 assert_http_status  "http://localhost:$FE_PORT/"        200 "FE /"
 assert_http_status  "http://localhost:$FE_PORT/api/health" 200 "FE /api/health (proxied)"
 assert_json_valid   "http://localhost:$FE_PORT/api/openapi.json" "FE /api/openapi.json (proxied)"

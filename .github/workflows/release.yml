@@ -152,7 +152,7 @@ jobs:
             registry: docker.io/secanis/stjorna-frontend
             repo: secanis/stjorna-frontend
             readme: docker/frontend.md
-            short_description: STJÓRNA frontend — SolidJS SPA served by nginx-unprivileged, pairs with stjorna-pocketbase.
+            short_description: STJÓRNA frontend — SolidJS SPA served by Caddy, pairs with stjorna-pocketbase.
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
